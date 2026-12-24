@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv
 const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
 // [centre x, centre y, touch width, touch height]. Keep each thumb's targets separate.
 const thumbGrid={
- left:[80,618,160,100],right:[240,618,160,100],
- jump:[1086,434,128,92],dash:[972,526,128,92],
+ left:[80,618,160,100],right:[256,618,160,100],
+ dash:[1086,434,128,92],jump:[972,526,128,92],
  hit:[1200,526,128,92],hook:[1086,618,128,92]
 };
 const hintCenter=thumbPad?608:569;

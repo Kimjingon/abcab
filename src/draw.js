@@ -152,7 +152,9 @@ function key(x,width,key,label,id,col='#ffe98a'){
    font(label,cx,cy-(id==='dash'?4:0),23,color,900,'center')
   }else{
    font(key,cx,cy-13,30,color,900,'center');
-   font(latched?'탭해 놓기':label,cx,cy+17,16,'#ffffff',800,'center')
+   const caption=id==='hook'?label.replace('포착','포획'):
+    hero.ground&&!hero.grab&&!hero.attack?label.replace('연타 0/','잽 0/'):label;
+   font(latched?'탭해 놓기':caption,cx,cy+17,16,'#ffffff',800,'center')
   }
   c.restore();return
  }

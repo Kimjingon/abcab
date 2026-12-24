@@ -92,9 +92,15 @@ for(const name of ['left','right','dash','jump','hook','hit']){
 }
 assert(Math.abs(boxes.left.y-618*390/720)<1);
 assert.equal(boxes.left.y,boxes.right.y);
-assert(boxes.dash.x>422&&boxes.dash.x<boxes.jump.x&&boxes.jump.x<boxes.hit.x);
-assert(boxes.jump.y<boxes.dash.y&&boxes.dash.y<boxes.hook.y);
-assert(Math.abs(boxes.hook.x-boxes.jump.x)<1&&Math.abs(boxes.dash.y-boxes.hit.y)<1);
+const gap=await p.evaluate(()=>{
+ const l=document.querySelector('#left').getBoundingClientRect(),r=document.querySelector('#right').getBoundingClientRect();
+ return [r.left-l.right,document.elementFromPoint((r.left+l.right)/2,l.top+l.height/2)?.id]
+});
+assert(Math.abs(gap[0]-16*390/720)<.5&&!['left','right'].includes(gap[1]));
+assert(boxes.jump.x>422&&boxes.jump.x<boxes.dash.x&&boxes.dash.x<boxes.hit.x);
+assert(boxes.dash.y<boxes.jump.y&&boxes.jump.y<boxes.hook.y);
+assert(Math.abs(boxes.hook.x-boxes.dash.x)<1&&Math.abs(boxes.jump.y-boxes.hit.y)<1);
+console.log('PASS arrow gap',gap[0], 'px, top dash, left jump');
 for(const [name,pos] of Object.entries(boxes)){
  assert.equal(await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pos),name);
 }
@@ -117,7 +123,7 @@ const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoin
 const down=()=>fingers('touchStart','right'),up=()=>fingers('touchEnd');
 const other=async id=>{await fingers('touchStart','right',id);await fingers('touchEnd',id)};
 const advanceTicks=n=>q('for(let i=0;i<'+n+';i++)chapterTick()');
-await q(cp);await down();await other('hook');await advanceTicks(108);
+await q(cp);await down();await snap('pad-ready');await other('hook');await advanceTicks(108);
 assert(await q('keys.right&&!keys.hook&&hero.grab?.touchHeld&&hero.grab.latched&&hero.grab.m.id===6'));
 await snap('hold');await other('hit');await advanceTicks(22);
 assert(await q("combatLog.some(row=>row[0]==='strike'&&row[1]===6)&&keys.right"));
