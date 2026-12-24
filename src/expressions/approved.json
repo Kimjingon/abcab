@@ -1,0 +1,28 @@
+{
+  "chapter": 1,
+  "order": [
+    "shock",
+    "sad",
+    "laugh",
+    "angry",
+    "dry",
+    "neutral"
+  ],
+  "actors": {
+    "w": {
+      "name": "원이",
+      "file": "expressions/woni-v2.png",
+      "sha256": "c2371a55eeb5bbbd670b48446ae2b544231bb06222b6069799172e568a728efc"
+    },
+    "s": {
+      "name": "선민",
+      "file": "expressions/sunmin-v3.png",
+      "sha256": "f1f8667e5675da4bec32e13ff45e9fc8b1606e33d6b764cac3e5d80319535a3f"
+    },
+    "y": {
+      "name": "영우",
+      "file": "expressions/youngwoo-v3.png",
+      "sha256": "454187412aa6ce41e5f23c3e632df8be8d8474a90a7b35f0aee29b7ef5a14ede"
+    }
+  }
+}

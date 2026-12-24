@@ -1,0 +1,10 @@
+const fs=require('fs'),read=p=>fs.readFileSync(p,'utf8'),png=p=>'data:image/png;base64,'+fs.readFileSync(p+'.png').toString('base64');
+const files=[...[0,2,4,6,8,14,18,24,32].map(n=>'cards/p'+n),'front','star-charm','villains','bari-art','retake','sunminIdle','youngwooIdle','garage','academy','expressions/woni-v2','expressions/sunmin-v3','expressions/youngwoo-v3','sunminWalk','youngwooWalk','city','air','guard','kick','knee-drive','rise-kick','drone','sprint','walk'],meta={},img=Object.fromEntries(files.map(k=>[k,png(k)]));
+for(const name of ['crit-hit','hit-spark','heavy-landing','plasma-explosion','zap-hit','volley-flash','volley-rise','volley-wave']){img[name]=png('fx/'+name);meta[name]=JSON.parse(read('fx/'+name+'.json')).meta.pixelfx}
+require('./skills/starline-actors/scripts/portraits.cjs')(img);
+const voices=JSON.parse(read('audio/voices.json'));
+const names=fs.readdirSync('audio').filter(f=>!f.endsWith('VO.wav')||voices[f.slice(0,-4)]===true).filter(f=>/\.(mp3|wav)$/.test(f)&&!f.startsWith('metal_')).sort();
+const sounds=Object.fromEntries(names.map(f=>[f.split('.')[0],fs.readFileSync('audio/'+f).toString('base64')]));
+if(!['retakeVO','puzzle','cable','latch','down','shop',...Array.from({length:11},(_,j)=>j===1?'gallery':'act'+String(j+1).padStart(2,'0')),'home','gallery','greet','backPage','turnPage','menuIn','menuOut','veilOff','river','chase','gate','jab','star','drive','finish'].every(k=>sounds[k]))throw Error('Missing Sound assets');
+let js='const audioClips='+JSON.stringify(sounds)+';\nconst images='+JSON.stringify(img)+',walkInfo='+read('walk.json')+',effectInfo='+JSON.stringify(meta)+';\n'+['base','stance','growth','volley','volley-art','nova','battle','level','encounters','enemy-art','draw','scenery','field-ui','scenes','story','cinema','signals','shop','bari','terminal','veil','opening','starlight','sound','retake','cutroom','home','main'].map(n=>read(n+'.js')).join('\n');
+fs.writeFileSync('Starline-Velocity.html',read('index.tpl').replace('/*CODE*/',()=>js).replace('/*LICENSE*/',()=>read('fx/LICENSE')));

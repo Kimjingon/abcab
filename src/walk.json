@@ -1,0 +1,10 @@
+{
+  "id":"woni-walk-right-01", "frameCount":14, "keyframeIndices":[2,5,8,11],
+  "anchorIndices":[0,2,5,8,11,13], "segmentInsertions":[1,2,2,2,1],
+  "source":"baseline.png", "previewBackground":"#FFFFFF",
+  "coordinateSpace":"screen right, x right y down, top left origin", "activeLimb":"foreground right leg", "activeShoulder":"foreground right shoulder", "anchorLimb":"far left leg, alternating support", "passiveAccessory":"lavender star at waistband", "activeWeapon":null,
+  "cell":[288,432],"grid":[7,2],"pivot":[144,405],
+  "frameOrder":[0,1,2,3,4,5,6,7,8,9,10,11,12,13],
+  "playback":{"cycleSeconds":1,"loop":[0,1,2,3,4,5,6,7,8,9,10,11,12],"rootX":[0,20,33,55,68,98,119,157,174,189,216,245,267,299],"left":"flipX","timing":"stage.js nearest offset per phase"},
+  "art":"imagegen", "method":"2dimg2motion", "packing":"pack.cjs"
+}

@@ -1,0 +1,12 @@
+/src/**/*.png
+/src/**/*.mp3
+/src/**/*.wav
+/src/*.html
+/src/solo/
+/src/record/
+/src/*.jpg
+/src/*.log
+/src/*.mp4
+/src/ch3-score.json
+.DS_Store
+node_modules/

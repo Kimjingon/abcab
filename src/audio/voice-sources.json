@@ -1,0 +1,17 @@
+{
+  "focusVO": {
+    "origin": "사용자 제공 route-repeat-yuna.wav 원본",
+    "text": "경로를 반복합니다.",
+    "sha256": "8782461f969aa887f0bafbfb4a0cde63103fd0bb16527e8ca86970aaa24dd7f4"
+  },
+  "bariVO": {
+    "origin": "기존 검수본 유지",
+    "text": "차 키는 통과. 영우 씨는 반납하세요.",
+    "sha256": "d07bc15926e0a9c52235eaa5a85c94c7f989072a7a8286c3c63363b3464b6557"
+  },
+  "retakeVO": {
+    "origin": "사용자 제공 director-natural.wav 원본",
+    "text": "방금 그 길, 한 번 더 갈게요. 이번엔 제가요.",
+    "sha256": "00ec58639bdd36bcc5aca9b82d480d2fad8aa54ff5a70f81cfa0a711ce59a732"
+  }
+}
