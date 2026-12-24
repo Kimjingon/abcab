@@ -130,15 +130,31 @@ function effects(){
 }
 function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,18,color,800,'center')}
 function key(x,width,key,label,id,col='#ffe98a'){
- if(thumbPad&&id in thumbX){
-  const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
-  const lift=thumbLift(id);
-  if(lift)rect(cx-76,627-lift,152,85,'#8997cf88',17);
-  rect(cx-74,629-lift,148,81,keys[id]||latched?'#384577':'#191f42',15);
-  if(id==='left'||id==='right'){font(key,cx,668-lift,39,'#f2f5ff',800,'center');return}
-  if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
-  font(key,cx,651,29,col,900,'center');
-  font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return
+ if(thumbPad&&id in thumbGrid){
+  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&hero.grab?.touchHeld,pressed=keys[id]||latched;
+  if(id==='left'||id==='right'){
+   // No interior fill, including held directions. The inner keyline keeps
+   // the arrows legible against moving platform stripes.
+   const tint=pressed?'#79ffeb':'#f2f5ff';
+   c.save();c.lineCap='round';c.lineJoin='round';
+   outline(cx-74,cy-41,148,81,15,'#111833b0',pressed?6:4);
+   outline(cx-74,cy-41,148,81,15,pressed?tint:'#dae4ffbd',pressed?3.6:2);
+   c.translate(cx,cy);c.scale(id==='right'?1:-1,1);
+   c.beginPath();c.moveTo(-17,0);c.lineTo(17,0);c.moveTo(5,-11);c.lineTo(17,0);c.lineTo(5,11);
+   c.lineWidth=7;c.strokeStyle='#111833c9';c.stroke();
+   c.lineWidth=pressed?4.2:3.4;c.strokeStyle=tint;c.stroke();c.restore();return
+  }
+  c.save();
+  const color=id==='hook'?'#76f4e6':id==='hit'?'#ffe48b':id==='jump'?'#e6dbff':'#99e3ff';
+  rect(cx-55,cy-39,110,82,pressed?'#2a4261e8':'#0b1129b8',36);
+  outline(cx-55,cy-39,110,82,36,color+(pressed?'ff':'98'),pressed?4:2);
+  if(id==='jump'||id==='dash'){
+   font(label,cx,cy-(id==='dash'?4:0),23,color,900,'center')
+  }else{
+   font(key,cx,cy-13,30,color,900,'center');
+   font(latched?'탭해 놓기':label,cx,cy+17,16,'#ffffff',800,'center')
+  }
+  c.restore();return
  }
  rect(x,640,width,60,keys[id]?'#383879':'#191f42',12);
  if(!label){font(key,x+width/2,668,32,'#edf2ff',700,'center');return}

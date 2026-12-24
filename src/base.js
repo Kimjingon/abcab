@@ -1,9 +1,13 @@
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
 const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
-const thumbLift=id=>id==='left'||id==='right'?52:0;
-const thumbX={left:0,right:160,dash:640,jump:800,hook:960,hit:1120};
-const hintCenter=thumbPad?480:569;
+// [centre x, centre y, touch width, touch height]. Keep each thumb's targets separate.
+const thumbGrid={
+ left:[80,618,160,100],right:[240,618,160,100],
+ jump:[1086,434,128,92],dash:[972,526,128,92],
+ hit:[1200,526,128,92],hook:[1086,618,128,92]
+};
+const hintCenter=thumbPad?608:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
 function rect(x,y,w,h,col,r=0){c.fillStyle=col;if(!r)c.fillRect(x,y,w,h);else{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}}
 function circ(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}

@@ -73,9 +73,13 @@ const images={"cards/p0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIw
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
 const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
-const thumbLift=id=>id==='left'||id==='right'?52:0;
-const thumbX={left:0,right:160,dash:640,jump:800,hook:960,hit:1120};
-const hintCenter=thumbPad?480:569;
+// [centre x, centre y, touch width, touch height]. Keep each thumb's targets separate.
+const thumbGrid={
+ left:[80,618,160,100],right:[240,618,160,100],
+ jump:[1086,434,128,92],dash:[972,526,128,92],
+ hit:[1200,526,128,92],hook:[1086,618,128,92]
+};
+const hintCenter=thumbPad?608:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
 function rect(x,y,w,h,col,r=0){c.fillStyle=col;if(!r)c.fillRect(x,y,w,h);else{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}}
 function circ(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
@@ -1427,15 +1431,31 @@ function effects(){
 }
 function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,18,color,800,'center')}
 function key(x,width,key,label,id,col='#ffe98a'){
- if(thumbPad&&id in thumbX){
-  const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
-  const lift=thumbLift(id);
-  if(lift)rect(cx-76,627-lift,152,85,'#8997cf88',17);
-  rect(cx-74,629-lift,148,81,keys[id]||latched?'#384577':'#191f42',15);
-  if(id==='left'||id==='right'){font(key,cx,668-lift,39,'#f2f5ff',800,'center');return}
-  if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
-  font(key,cx,651,29,col,900,'center');
-  font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return
+ if(thumbPad&&id in thumbGrid){
+  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&hero.grab?.touchHeld,pressed=keys[id]||latched;
+  if(id==='left'||id==='right'){
+   // No interior fill, including held directions. The inner keyline keeps
+   // the arrows legible against moving platform stripes.
+   const tint=pressed?'#79ffeb':'#f2f5ff';
+   c.save();c.lineCap='round';c.lineJoin='round';
+   outline(cx-74,cy-41,148,81,15,'#111833b0',pressed?6:4);
+   outline(cx-74,cy-41,148,81,15,pressed?tint:'#dae4ffbd',pressed?3.6:2);
+   c.translate(cx,cy);c.scale(id==='right'?1:-1,1);
+   c.beginPath();c.moveTo(-17,0);c.lineTo(17,0);c.moveTo(5,-11);c.lineTo(17,0);c.lineTo(5,11);
+   c.lineWidth=7;c.strokeStyle='#111833c9';c.stroke();
+   c.lineWidth=pressed?4.2:3.4;c.strokeStyle=tint;c.stroke();c.restore();return
+  }
+  c.save();
+  const color=id==='hook'?'#76f4e6':id==='hit'?'#ffe48b':id==='jump'?'#e6dbff':'#99e3ff';
+  rect(cx-55,cy-39,110,82,pressed?'#2a4261e8':'#0b1129b8',36);
+  outline(cx-55,cy-39,110,82,36,color+(pressed?'ff':'98'),pressed?4:2);
+  if(id==='jump'||id==='dash'){
+   font(label,cx,cy-(id==='dash'?4:0),23,color,900,'center')
+  }else{
+   font(key,cx,cy-13,30,color,900,'center');
+   font(latched?'탭해 놓기':label,cx,cy+17,16,'#ffffff',800,'center')
+  }
+  c.restore();return
  }
  rect(x,640,width,60,keys[id]?'#383879':'#191f42',12);
  if(!label){font(key,x+width/2,668,32,'#edf2ff',700,'center');return}
@@ -2412,11 +2432,11 @@ function shopBadge(){
 }
 function dashMeter(){
  key(255,174,'SHIFT','대시 '+hero.stock,'dash',hero.stock?'#98faff':'#9099bd');
- const w=(thumbPad?124:154)/maxDash();
+ const w=(thumbPad?76:154)/maxDash(),barY=thumbPad?thumbGrid.dash[1]+18:692;
  for(let j=0;j<maxDash();j++){
-  const x=(thumbPad?thumbX.dash+20:265)+j*w;rect(x,692,w-4,4,'#464d7d',2);
+  const x=(thumbPad?thumbGrid.dash[0]-36:265)+j*w;rect(x,barY,w-4,4,'#464d7d',2);
   const f=j<hero.stock?1:j===hero.stock?1-hero.dashCD/dashTicksToRefill():0;
-  if(f)rect(x,692,(w-4)*f,4,mint,2)
+  if(f)rect(x,barY,(w-4)*f,4,mint,2)
  }
 }
 function startDrill(){
@@ -4559,7 +4579,9 @@ function tapGrab(stamp){
 for(const id of playButtons){
  const b=$(id);
  if(thumbPad){
-  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height=100/7.2+'%';b.style.bottom=thumbLift(id)/7.2+'%';
+  const [x,y,w,h]=thumbGrid[id];
+  b.style.left=(x-w/2)/12.8+'%';b.style.width=w/12.8+'%';
+  b.style.height=h/7.2+'%';b.style.bottom=(720-y-h/2)/7.2+'%';
   if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
  }
  let finger=null;

@@ -90,9 +90,29 @@ for(const name of ['left','right','dash','jump','hook','hit']){
  boxes[name]={x:box.x+box.width/2,y:box.y+box.height/2,id:name==='right'||name==='left'?1:2};
  assert(box.width>44&&box.height>44);
 }
-assert(Math.abs(boxes.hit.y-boxes.left.y-52*390/720)<1);
+assert(Math.abs(boxes.left.y-618*390/720)<1);
 assert.equal(boxes.left.y,boxes.right.y);
-assert(boxes.dash.x>422&&boxes.dash.x<boxes.jump.x);
+assert(boxes.dash.x>422&&boxes.dash.x<boxes.jump.x&&boxes.jump.x<boxes.hit.x);
+assert(boxes.jump.y<boxes.dash.y&&boxes.dash.y<boxes.hook.y);
+assert(Math.abs(boxes.hook.x-boxes.jump.x)<1&&Math.abs(boxes.dash.y-boxes.hit.y)<1);
+for(const [name,pos] of Object.entries(boxes)){
+ assert.equal(await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pos),name);
+}
+console.log('PASS mobile diamond layout and all six touch centres');
+assert(await p.evaluate(()=>{
+ const original=keys.left;
+ try{
+  for(const pressed of [false,true]){
+   keys.left=pressed;
+   c.clearRect(0,560,160,150);key(20,98,'←','','left');
+   const pixels=c.getImageData(0,560,160,150).data;
+   const alpha=(x,y)=>pixels[4*(x+160*y)+3];
+   if(alpha(33,41)||alpha(127,76)||!alpha(80,58)||!alpha(6,58))return false
+  }
+  return true
+ }finally{keys.left=original;chapterRender()}
+}));
+console.log('PASS transparent arrow interior, held and idle');
 const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ids.map(k=>boxes[k])});
 const down=()=>fingers('touchStart','right'),up=()=>fingers('touchEnd');
 const other=async id=>{await fingers('touchStart','right',id);await fingers('touchEnd',id)};

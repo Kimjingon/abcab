@@ -42,7 +42,9 @@ function tapGrab(stamp){
 for(const id of playButtons){
  const b=$(id);
  if(thumbPad){
-  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height=100/7.2+'%';b.style.bottom=thumbLift(id)/7.2+'%';
+  const [x,y,w,h]=thumbGrid[id];
+  b.style.left=(x-w/2)/12.8+'%';b.style.width=w/12.8+'%';
+  b.style.height=h/7.2+'%';b.style.bottom=(720-y-h/2)/7.2+'%';
   if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
  }
  let finger=null;

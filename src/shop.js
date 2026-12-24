@@ -122,11 +122,11 @@ function shopBadge(){
 }
 function dashMeter(){
  key(255,174,'SHIFT','대시 '+hero.stock,'dash',hero.stock?'#98faff':'#9099bd');
- const w=(thumbPad?124:154)/maxDash();
+ const w=(thumbPad?76:154)/maxDash(),barY=thumbPad?thumbGrid.dash[1]+18:692;
  for(let j=0;j<maxDash();j++){
-  const x=(thumbPad?thumbX.dash+20:265)+j*w;rect(x,692,w-4,4,'#464d7d',2);
+  const x=(thumbPad?thumbGrid.dash[0]-36:265)+j*w;rect(x,barY,w-4,4,'#464d7d',2);
   const f=j<hero.stock?1:j===hero.stock?1-hero.dashCD/dashTicksToRefill():0;
-  if(f)rect(x,692,(w-4)*f,4,mint,2)
+  if(f)rect(x,barY,(w-4)*f,4,mint,2)
  }
 }
 function startDrill(){
