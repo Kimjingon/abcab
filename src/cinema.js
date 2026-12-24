@@ -33,8 +33,10 @@ function actor(name,x,y,size,face=1,dist=0,active=false){
  c.save();c.translate(x,y);c.scale(face*s,s);
  c.save();c.scale(1,.105);glow(0,-10,145,'7,4,32',.8);c.restore();
  if(!active&&name==='walk')drawStanding();
- else if(name==='walk'&&scene==='practice'&&keys.stick?.running)
-  sprint(runFrame(dist/(MOVE.run*.8)),0,0,.277*s/.49);
+ else if(name==='walk'&&scene==='practice'&&keys.stick?.running){
+  // The actor transform already applies size/376. Only convert sprint sheet units to walk units.
+  sprint(runFrame(dist/(MOVE.run*.8)),0,0,.277/.49)
+ }
  else if(!active)c.drawImage(art[name.replace('Walk','Idle')],-144,-405,288,432);
  else c.drawImage(art[name],i%7*288,Math.floor(i/7)*432,288,432,-144,-405,288,432);c.restore()
 }

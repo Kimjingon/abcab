@@ -187,6 +187,36 @@ assert(await q('hero.ground&&hero.floor===5&&hero.y===890'));
 await q("setScene('practice')");await settle();await down();await advanceTicks(14);assert(await q('walkKeys.right&&practiceX===222&&art.sprint'));await snap('practice-sprint');await up();
 assert(await q('!walkKeys.right&&!keys.stick'));
 console.log('PASS upper floors in chapters 1 and 2 and practice stick release');
+const checkPracticeSize=async()=>{
+ // Measure the actual painted silhouette. Both feet lift in sprint frames 0 and 5,
+ // so compare the crown to the fixed ground line, not to the lowest flying foot.
+ const measure=()=>p.evaluate(()=>{
+  c.save();c.resetTransform();c.clearRect(0,0,300,260);
+  actor('walk',150,220,180,dir,travel,practiceDirection()!==0);
+  const pixels=c.getImageData(0,0,300,260).data;c.restore();chapterRender();
+  let top=260,foot=0;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>220){
+   const y=Math.floor(i/1200);top=Math.min(top,y);foot=Math.max(foot,y+1)
+  }
+  return [220-top,foot-220]
+ });
+ const still=await measure();
+ await down('soft');await advanceTicks(20);const walk=await measure();await snap('practice-walk');
+ await slide('right');await advanceTicks(10);await snap('practice-sprint');
+ const samples=[];
+ for(let i=0;i<10;i++){
+  await q('travel=(sprintKeys['+i+']+.01)*MOVE.run*.8');samples.push(await measure())
+ }
+ await slide('west');await advanceTicks(12);const left=await measure();
+ await slide('soft');await advanceTicks(2);const back=await measure();
+ await up();const stop=await measure();
+ console.log('Practice [crown above ground, foot offset]',JSON.stringify({still,walk,samples,left,back,stop}));
+ for(const [h] of [still,walk,...samples,left,back,stop])assert(Math.abs(h-180)<=7,'practice height '+h);
+ for(const [,foot] of [still,walk,back,stop,...samples.filter((_,i)=>i!==0&&i!==5)])assert(Math.abs(foot)<=3);
+ assert(await q('!walkKeys.right&&!walkKeys.left&&!keys.stick'));
+};
+await checkPracticeSize();
+
 // The explicit editions share the root save. The PC layout must win on a
 // touchscreen, and /mobile/ must show the stick even on a mouse-only machine.
 const snapshot=await q('JSON.stringify([completedChapters,levels,balance()])');
