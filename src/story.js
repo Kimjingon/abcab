@@ -104,7 +104,8 @@ function chapterTick(){
  if(scene==='signal'){tickSignal();return}
  if(scene==='practice'){
   const dx=practiceDirection();
-  let x=clamp(practiceX+dx*255*dt,70,1180);
+  const pace=keys.stick?.running?MOVE.run:255;
+  let x=clamp(practiceX+dx*pace*dt,70,1180);
   travel+=Math.abs(x-practiceX);practiceX=x;if(dx)dir=dx;
   still=!dx&&x>=725&&x<=874?still+dt:0;
   if(x>874)didPass=true;

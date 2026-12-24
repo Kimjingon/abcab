@@ -42,7 +42,7 @@ function tapGrab(stamp){
 // One captured finger can slide through neutral and reverse. Up and down
 // NEVER synthesize a jump. A second touch is always free to use the action pad.
 function bindStick(b){
- b.setAttribute('aria-label','이동 및 Z 조준 조이스틱. 아래로 밀고 점프하면 아래층으로 이동');
+ b.setAttribute('aria-label','조이스틱을 살짝 밀면 걷기, 끝까지 밀면 달리기. 위는 Z 조준. 아래로 밀고 점프하면 아래층으로 이동');
  let finger=null,owner=null,dir=0;
  function steer(next,stamp){
   if(dir===next)return;
@@ -56,8 +56,14 @@ function bindStick(b){
   const x=(e.clientX-rect.left-rect.width/2)*2/rect.width,y=(e.clientY-rect.top-rect.height/2)*2/rect.height;
   const length=Math.hypot(x,y),active=length>(keys.stick ? .14 : .21);
   const a=active?{x:x/length,y:y/length,travel:Math.min(1,length/.68)}:null;
+  const next=a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0;
+  // Two thresholds avoid gait flicker at the rim. Never use tap history
+  // for the stick. Vertical aim alone cannot trigger movement or a jump.
+  const continuing=next===dir&&keys.stick?.running;
+  if(a)a.running=!!next&&Math.abs(a.x)>=.5&&length>=(continuing ? .52 : .65);
   keys.stick=a;
-  steer(a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0,e.timeStamp/1000)
+  steer(next,e.timeStamp/1000);
+  if(scene==='game'&&dir&&signDir()===dir)hero.runDir=a.running?dir:0;
  }
  b.onpointerdown=e=>{
   e.preventDefault();

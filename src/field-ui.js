@@ -36,7 +36,7 @@ function fieldHud(){
  encounterHud();shopBadge();
  if(noticeT>0&&(!locked||drill)&&!openT)badge(640,110,notice,'#95ffe9',338);
  const link=linkTarget(),target=targetMob(),catching=hero.grab;
- let hint=hero.link?'별 연결 중':link?'Z  ·  별로 건너기':id===0?'같은 방향 두 번 꾹':id===11?'오른쪽으로 보스전 진입':id===4||id===5?'왼쪽 위로 점프':id===6?'오른쪽 위  ·  왼쪽 보너스':id===12?'오른쪽으로 복귀':'점프 후 대시 가능';
+ let hint=hero.link?'별 연결 중':link?'Z  ·  별로 건너기':id===0?(thumbPad?'스틱 끝까지 밀어 달리기':'같은 방향 두 번 꾹'):id===11?'오른쪽으로 보스전 진입':id===4||id===5?'왼쪽 위로 점프':id===6?'오른쪽 위  ·  왼쪽 보너스':id===12?'오른쪽으로 복귀':'점프 후 대시 가능';
  if(catching)hint=catching.stage?beats[catching.stage].name:levels.volley?'Z 유지  +  X 연타':'Z 유지  +  X 타격';
  else if(target)hint=target.hp>attackValue(28)?'Z 잡기  →  놓아 타격':'Z 잡기  →  놓아 처치';
  else if(!link&&hero.grabs>=maxChain())hint='착지하면 Z 재충전';

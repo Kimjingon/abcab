@@ -113,13 +113,25 @@ const dead=await p.evaluate(b=>{
 assert.deepEqual(dead,[]);
 console.log('PASS full diamond surface, centres, edges, layout');
 const stick=boxes.left;
-for(const [name,x,y] of [['right',58,0],['west',-58,0],['north',0,-58],['south',0,58],['ne',45,-45],['tiny',4,0]]){
+for(const [name,x,y] of [['right',58,0],['west',-58,0],['north',0,-58],['south',0,58],['ne',45,-45],['tiny',4,0],['soft',30,0],['middle',47,0]]){
  boxes[name]={x:stick.x+x,y:stick.y+y,id:1}
 }
 const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ids.map(k=>boxes[k])});
 const down=(direction='right')=>fingers('touchStart',direction),up=()=>fingers('touchEnd');
 const other=async(id,dir='right')=>{await fingers('touchStart',dir,id);await fingers('touchEnd',id)};
 const advanceTicks=n=>q('for(let i=0;i<'+n+';i++)chapterTick()');
+const slide=async name=>{await fingers('touchMove',name);await p.waitForTimeout(50)};
+await q(cp);await down('soft');await advanceTicks(12);
+assert(await q('hero.runDir===0&&hero.vx===MOVE.walk*speedFactor()'));await snap('walk-stick');
+await slide('right');await advanceTicks(16);
+assert(await q('hero.runDir===1&&hero.vx===MOVE.run*speedFactor()&&!hero.dash'));await snap('run-stick');
+await slide('middle');assert.equal(await q('hero.runDir'),1);
+await slide('soft');await advanceTicks(12);assert(await q('hero.runDir===0&&hero.vx===MOVE.walk*speedFactor()'));
+await slide('middle');assert.equal(await q('hero.runDir'),0);
+await slide('west');await advanceTicks(26);assert(await q('hero.runDir===-1&&hero.vx===-MOVE.run*speedFactor()'));
+await up();await advanceTicks(12);assert(await q('hero.vx===0&&!hero.runDir&&!keys.stick'));
+await q(cp);await down('soft');await up();await down('soft');assert.equal(await q('hero.runDir'),0);await up();
+console.log('PASS continuous walk, run, hysteresis, reversal, stop and shallow double tap');
 await q(cp);await down('tiny');assert(await q('!signDir()&&!keys.stick'));
 await fingers('touchMove','right');await p.waitForTimeout(50);assert.equal(await q('signDir()'),1);
 await fingers('touchMove','west');await p.waitForTimeout(50);assert.equal(await q('signDir()'),-1);
@@ -172,7 +184,7 @@ assert(await q('hero.ground&&hero.floor===1&&hero.y===480'));
 await q("underground=false;rail=null;checkpoint=2;cleared=7;garageDone=true;spawn(true);setScene('game');Object.assign(hero,{x:3220,y:630,floor:7})");await settle();
 await down('south');await other('jump','south');await up();await advanceTicks(62);
 assert(await q('hero.ground&&hero.floor===5&&hero.y===890'));
-await q("setScene('practice')");await settle();await down();await advanceTicks(14);assert(await q('walkKeys.right'));await up();
+await q("setScene('practice')");await settle();await down();await advanceTicks(14);assert(await q('walkKeys.right&&practiceX===222&&art.sprint'));await snap('practice-sprint');await up();
 assert(await q('!walkKeys.right&&!keys.stick'));
 console.log('PASS upper floors in chapters 1 and 2 and practice stick release');
 // The explicit editions share the root save. The PC layout must win on a
@@ -188,6 +200,9 @@ for(const edition of ['pc','mobile']){
  await q("enterTake();finishLines();rail.cp=1;rail.mask=63;rail.bridge=true;spawnTake(false)");await settle();
  assert.equal(await p.locator('#right').isVisible(),edition==='pc');
  if(edition==='pc'){
+  await p.keyboard.down('ArrowRight');assert.equal(await q('hero.runDir'),0);await p.keyboard.up('ArrowRight');
+  await p.keyboard.down('ArrowRight');assert.equal(await q('hero.runDir'),1);await p.keyboard.up('ArrowRight');
+  await q(cp);console.log('PASS PC keyboard walk and double tap run');
   await p.keyboard.down('ArrowRight');await p.keyboard.down('z');await advanceTicks(30);
   assert(await q('hero.grab?.latched&&!hero.grab.touchHeld&&keys.hook'));
   await snap('desktop');await p.keyboard.up('z');await p.keyboard.up('ArrowRight');

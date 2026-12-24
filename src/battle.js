@@ -60,6 +60,10 @@ function input(k,down=true,stamp=age){
  if(mode!=='play'||ending||keys[k])return;keys[k]=true;
  let h=hero,b=boss;
  if(dir){
+  if(keys.stick){
+   h.runDir=keys.stick.running&&signDir()===dir?dir:0;
+   h.tapDir=0;h.tapTime=-99;return
+  }
   const interval=stamp-h.tapTime;
   h.runDir=signDir()===dir&&h.tapDir===dir&&interval>=0&&interval<=MOVE.double?dir:0;
   h.tapDir=signDir()===dir?dir:0;h.tapTime=stamp;
@@ -142,7 +146,7 @@ function fighter(){
   else h.vy+=dt*2050;
   if(a.t>(a.duration??(a.kick?.43:.25)))finishFree(h,a);
  }else{
-  if(!h.hurt){h.dir=d||(h.ground&&Math.abs(h.vx)>46?h.dir:sg(b.x-h.x))||h.dir;
+  if(!h.hurt){if(keys.stick)h.runDir=keys.stick.running?d:0;h.dir=d||(h.ground&&Math.abs(h.vx)>46?h.dir:sg(b.x-h.x))||h.dir;
    const change=h.ground?(d?4600:9000):d?2410:1180;
    h.vx+=clamp(stride()-h.vx,-change*dt,change*dt)}
   h.vy+=2130*dt

@@ -241,7 +241,7 @@ function railHud(){
  if(noticeT>0&&!r.boss)badge(660,161,notice,gold,294);
  const sky=r.boss&&b.air&&b.air.pass<2&&!b.air.hit;
  const counter=!!(g?.latched&&g.m.hp&&foes.some(m=>m.hp&&m.warn>0&&railActive(m)));
- const hint=counter?(h.stock?'Shift  잡기 이탈':'반격 주의!'):r.finish?'출입 제한 해제':sky?(h.link?'별 킥 준비':'빛나는 별을 타세요'):r.boss?(b.state==='weak'?'모터에 X 공격':b.state==='ready'?'경고등 확인':r.high?'바닥에서 대기':'아래 공격은 점프'):g?(levels.volley?'Z 유지 + X 연타':'놓으면 반동 킥'):target?'Z로 잡고 X 공격':zone===3?'공중에서 Shift':'두 번 눌러 달리기';
+ const hint=counter?(h.stock?'Shift  잡기 이탈':'반격 주의!'):r.finish?'출입 제한 해제':sky?(h.link?'별 킥 준비':'빛나는 별을 타세요'):r.boss?(b.state==='weak'?'모터에 X 공격':b.state==='ready'?'경고등 확인':r.high?'바닥에서 대기':'아래 공격은 점프'):g?(levels.volley?'Z 유지 + X 연타':'놓으면 반동 킥'):target?'Z로 잡고 X 공격':zone===3?(thumbPad?'공중에서 대시':'공중에서 Shift'):thumbPad?'스틱 끝까지 밀어 달리기':'두 번 눌러 달리기';
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#767bb9',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',sky?'별 타기':r.boss?'잠김':g?'놓기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',sky||target||g?mint:'#999cba');

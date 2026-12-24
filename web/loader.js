@@ -15,7 +15,7 @@ const webMedia=(()=>{
   store:['garage expressions/woni-v2','buy'],
   talk:['expressions/woni-v2 expressions/sunmin-v3 expressions/youngwoo-v3 star-charm','tap ok clear'],
   lesson:['academy drone star-charm','panel'],
-  practice:['sunminIdle youngwooIdle sunminWalk youngwooWalk walk','step'],
+  practice:['sunminIdle youngwooIdle sunminWalk youngwooWalk walk sprint','step'],
   garage:['garage',''],
   actions:['walk air guard kick sprint knee-drive rise-kick villains '+Object.keys(effectInfo).join(' '),
    'alert ampBreak break cable crash dash down drive error finish hook hurt jab jump knee land latch lens lensBreak menuIn menuOut mic ok open pick ride shot star step tap turn'],

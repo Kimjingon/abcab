@@ -638,6 +638,10 @@ function input(k,down=true,stamp=age){
  if(mode!=='play'||ending||keys[k])return;keys[k]=true;
  let h=hero,b=boss;
  if(dir){
+  if(keys.stick){
+   h.runDir=keys.stick.running&&signDir()===dir?dir:0;
+   h.tapDir=0;h.tapTime=-99;return
+  }
   const interval=stamp-h.tapTime;
   h.runDir=signDir()===dir&&h.tapDir===dir&&interval>=0&&interval<=MOVE.double?dir:0;
   h.tapDir=signDir()===dir?dir:0;h.tapTime=stamp;
@@ -720,7 +724,7 @@ function fighter(){
   else h.vy+=dt*2050;
   if(a.t>(a.duration??(a.kick?.43:.25)))finishFree(h,a);
  }else{
-  if(!h.hurt){h.dir=d||(h.ground&&Math.abs(h.vx)>46?h.dir:sg(b.x-h.x))||h.dir;
+  if(!h.hurt){if(keys.stick)h.runDir=keys.stick.running?d:0;h.dir=d||(h.ground&&Math.abs(h.vx)>46?h.dir:sg(b.x-h.x))||h.dir;
    const change=h.ground?(d?4600:9000):d?2410:1180;
    h.vx+=clamp(stride()-h.vx,-change*dt,change*dt)}
   h.vy+=2130*dt
@@ -1471,13 +1475,18 @@ function drawStick(){
  }
  if(a){
   const angle=Math.atan2(a.y,a.x);
-  ring(0,0,120,'#80fff1',5,angle-.36,.72);
+  ring(0,0,120,a.running?'#ffe28a':'#80fff1',5,angle-.36,.72);
   line(0,0,a.x*67*a.travel,a.y*67*a.travel,'#71ffeb50',20)
  }
  const x=a?a.x*66*a.travel:0,y=a?a.y*66*a.travel:0;
  circ(x,y,47,'#0c103eb0');
  circ(x,y,43,grad(x,y-44,x,y+44,a?'#438594e6':'#546494d4','#1a2241dc'));
- ring(x,y,43,a?'#9affef':'#d1ddfff0',3);
+ ring(x,y,43,a?.running?'#ffe28a':a?'#9affef':'#d1ddfff0',3);
+ if(a?.running){
+  c.translate(x,y);c.scale(Math.sign(a.x),1);c.strokeStyle='#ffe28a';c.lineWidth=5;
+  for(const dx of [-13,3]){c.beginPath();c.moveTo(dx,-12);c.lineTo(dx+11,0);c.lineTo(dx,12);c.stroke()}
+  c.restore();return
+ }
  circ(x,y,8,a?'#96ffec':'#c5d3ff');c.restore()
 }
 function key(x,width,key,label,id,col='#ffe98a'){
@@ -1518,14 +1527,14 @@ function panel(){
  key(20,98,'←','','left');key(138,98,'→','','right');
  dashMeter();shopBadge();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z','별 연결','hook','#8bfce9');key(1090,173,'X',hero.rope||hero.charge>0?'별궤도 킥':levels.volley?'연타 '+(hero.attack?.stage||0)+'/'+maxHits():hero.ground?'잽':'공중 킥','hit');
- const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':'두 번째는 길게';
+ const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':thumbPad?'스틱으로 이동':'두 번째는 길게';
  font(hint,hintCenter,657,20,'#97fff1',800,'center');
- font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
+ font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':thumbPad?'스틱 끝까지 밀어 달리기':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
  if(chain>0&&combo>1)heavy(combo+' HIT',45,138,42,'#ffea8d');
  if(noticeT>0)badge(640,136,notice,'#ffeb8b',172);
  if(mode==='ready'){
    c.save();c.shadowColor='#101442';c.shadowBlur=9;heavy('ORBIT KICK',640,278,60,'#fff9ed','center');c.restore();
-   badge(640,344,'방향키로 걷기  ·  두 번 눌러 달리기','#ffed9d',395);
+   badge(640,344,thumbPad?'살짝 밀면 걷기  ·  끝까지 밀면 달리기':'방향키로 걷기  ·  두 번 눌러 달리기','#ffed9d',395);
  }
  if(mode==='won'||mode==='lost'||mode==='pause'){
   rect(0,0,1280,720,'#05091bd1');heavy(mode==='won'?'CLEAR':mode==='lost'?'RETRY':'PAUSE',640,283,76,'#fff','center');
@@ -1727,7 +1736,7 @@ function fieldHud(){
  encounterHud();shopBadge();
  if(noticeT>0&&(!locked||drill)&&!openT)badge(640,110,notice,'#95ffe9',338);
  const link=linkTarget(),target=targetMob(),catching=hero.grab;
- let hint=hero.link?'별 연결 중':link?'Z  ·  별로 건너기':id===0?'같은 방향 두 번 꾹':id===11?'오른쪽으로 보스전 진입':id===4||id===5?'왼쪽 위로 점프':id===6?'오른쪽 위  ·  왼쪽 보너스':id===12?'오른쪽으로 복귀':'점프 후 대시 가능';
+ let hint=hero.link?'별 연결 중':link?'Z  ·  별로 건너기':id===0?(thumbPad?'스틱 끝까지 밀어 달리기':'같은 방향 두 번 꾹'):id===11?'오른쪽으로 보스전 진입':id===4||id===5?'왼쪽 위로 점프':id===6?'오른쪽 위  ·  왼쪽 보너스':id===12?'오른쪽으로 복귀':'점프 후 대시 가능';
  if(catching)hint=catching.stage?beats[catching.stage].name:levels.volley?'Z 유지  +  X 연타':'Z 유지  +  X 타격';
  else if(target)hint=target.hp>attackValue(28)?'Z 잡기  →  놓아 타격':'Z 잡기  →  놓아 처치';
  else if(!link&&hero.grabs>=maxChain())hint='착지하면 Z 재충전';
@@ -2007,7 +2016,8 @@ function chapterTick(){
  if(scene==='signal'){tickSignal();return}
  if(scene==='practice'){
   const dx=practiceDirection();
-  let x=clamp(practiceX+dx*255*dt,70,1180);
+  const pace=keys.stick?.running?MOVE.run:255;
+  let x=clamp(practiceX+dx*pace*dt,70,1180);
   travel+=Math.abs(x-practiceX);practiceX=x;if(dx)dir=dx;
   still=!dx&&x>=725&&x<=874?still+dt:0;
   if(x>874)didPass=true;
@@ -2078,6 +2088,8 @@ function actor(name,x,y,size,face=1,dist=0,active=false){
  c.save();c.translate(x,y);c.scale(face*s,s);
  c.save();c.scale(1,.105);glow(0,-10,145,'7,4,32',.8);c.restore();
  if(!active&&name==='walk')drawStanding();
+ else if(name==='walk'&&scene==='practice'&&keys.stick?.running)
+  sprint(runFrame(dist/(MOVE.run*.8)),0,0,.277*s/.49);
  else if(!active)c.drawImage(art[name.replace('Walk','Idle')],-144,-405,288,432);
  else c.drawImage(art[name],i%7*288,Math.floor(i/7)*432,288,432,-144,-405,288,432);c.restore()
 }
@@ -2181,7 +2193,7 @@ function practice(){
  rect(422,162,436,6,'#424466',4);rect(422,162,436*clamp(still/.6,0,1),6,mint,4);
  rect(0,610,1280,110,'#080e26f7');
  key(20,98,'←','','left');key(138,98,'→','','right');
- label(thumbPad?'조이스틱을 좌우로 밀어 걷고 손을 떼면 멈춰요':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
+ label(thumbPad?'살짝 밀면 걷기  ·  끝까지 밀면 달리기  ·  놓으면 정지':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
  label('R   다시 연습',1225,665,18,'#a3c6ec',700,'right')
 }
 function endingCard(){
@@ -3085,7 +3097,7 @@ function railHud(){
  if(noticeT>0&&!r.boss)badge(660,161,notice,gold,294);
  const sky=r.boss&&b.air&&b.air.pass<2&&!b.air.hit;
  const counter=!!(g?.latched&&g.m.hp&&foes.some(m=>m.hp&&m.warn>0&&railActive(m)));
- const hint=counter?(h.stock?'Shift  잡기 이탈':'반격 주의!'):r.finish?'출입 제한 해제':sky?(h.link?'별 킥 준비':'빛나는 별을 타세요'):r.boss?(b.state==='weak'?'모터에 X 공격':b.state==='ready'?'경고등 확인':r.high?'바닥에서 대기':'아래 공격은 점프'):g?(levels.volley?'Z 유지 + X 연타':'놓으면 반동 킥'):target?'Z로 잡고 X 공격':zone===3?'공중에서 Shift':'두 번 눌러 달리기';
+ const hint=counter?(h.stock?'Shift  잡기 이탈':'반격 주의!'):r.finish?'출입 제한 해제':sky?(h.link?'별 킥 준비':'빛나는 별을 타세요'):r.boss?(b.state==='weak'?'모터에 X 공격':b.state==='ready'?'경고등 확인':r.high?'바닥에서 대기':'아래 공격은 점프'):g?(levels.volley?'Z 유지 + X 연타':'놓으면 반동 킥'):target?'Z로 잡고 X 공격':zone===3?(thumbPad?'공중에서 대시':'공중에서 Shift'):thumbPad?'스틱 끝까지 밀어 달리기':'두 번 눌러 달리기';
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#767bb9',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',sky?'별 타기':r.boss?'잠김':g?'놓기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',sky||target||g?mint:'#999cba');
@@ -4629,7 +4641,7 @@ function tapGrab(stamp){
 // One captured finger can slide through neutral and reverse. Up and down
 // NEVER synthesize a jump. A second touch is always free to use the action pad.
 function bindStick(b){
- b.setAttribute('aria-label','이동 및 Z 조준 조이스틱. 아래로 밀고 점프하면 아래층으로 이동');
+ b.setAttribute('aria-label','조이스틱을 살짝 밀면 걷기, 끝까지 밀면 달리기. 위는 Z 조준. 아래로 밀고 점프하면 아래층으로 이동');
  let finger=null,owner=null,dir=0;
  function steer(next,stamp){
   if(dir===next)return;
@@ -4643,8 +4655,14 @@ function bindStick(b){
   const x=(e.clientX-rect.left-rect.width/2)*2/rect.width,y=(e.clientY-rect.top-rect.height/2)*2/rect.height;
   const length=Math.hypot(x,y),active=length>(keys.stick ? .14 : .21);
   const a=active?{x:x/length,y:y/length,travel:Math.min(1,length/.68)}:null;
+  const next=a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0;
+  // Two thresholds avoid gait flicker at the rim. Never use tap history
+  // for the stick. Vertical aim alone cannot trigger movement or a jump.
+  const continuing=next===dir&&keys.stick?.running;
+  if(a)a.running=!!next&&Math.abs(a.x)>=.5&&length>=(continuing ? .52 : .65);
   keys.stick=a;
-  steer(a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0,e.timeStamp/1000)
+  steer(next,e.timeStamp/1000);
+  if(scene==='game'&&dir&&signDir()===dir)hero.runDir=a.running?dir:0;
  }
  b.onpointerdown=e=>{
   e.preventDefault();

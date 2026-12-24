@@ -33,6 +33,8 @@ function actor(name,x,y,size,face=1,dist=0,active=false){
  c.save();c.translate(x,y);c.scale(face*s,s);
  c.save();c.scale(1,.105);glow(0,-10,145,'7,4,32',.8);c.restore();
  if(!active&&name==='walk')drawStanding();
+ else if(name==='walk'&&scene==='practice'&&keys.stick?.running)
+  sprint(runFrame(dist/(MOVE.run*.8)),0,0,.277*s/.49);
  else if(!active)c.drawImage(art[name.replace('Walk','Idle')],-144,-405,288,432);
  else c.drawImage(art[name],i%7*288,Math.floor(i/7)*432,288,432,-144,-405,288,432);c.restore()
 }
@@ -136,7 +138,7 @@ function practice(){
  rect(422,162,436,6,'#424466',4);rect(422,162,436*clamp(still/.6,0,1),6,mint,4);
  rect(0,610,1280,110,'#080e26f7');
  key(20,98,'←','','left');key(138,98,'→','','right');
- label(thumbPad?'조이스틱을 좌우로 밀어 걷고 손을 떼면 멈춰요':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
+ label(thumbPad?'살짝 밀면 걷기  ·  끝까지 밀면 달리기  ·  놓으면 정지':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
  label('R   다시 연습',1225,665,18,'#a3c6ec',700,'right')
 }
 function endingCard(){

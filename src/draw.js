@@ -145,13 +145,18 @@ function drawStick(){
  }
  if(a){
   const angle=Math.atan2(a.y,a.x);
-  ring(0,0,120,'#80fff1',5,angle-.36,.72);
+  ring(0,0,120,a.running?'#ffe28a':'#80fff1',5,angle-.36,.72);
   line(0,0,a.x*67*a.travel,a.y*67*a.travel,'#71ffeb50',20)
  }
  const x=a?a.x*66*a.travel:0,y=a?a.y*66*a.travel:0;
  circ(x,y,47,'#0c103eb0');
  circ(x,y,43,grad(x,y-44,x,y+44,a?'#438594e6':'#546494d4','#1a2241dc'));
- ring(x,y,43,a?'#9affef':'#d1ddfff0',3);
+ ring(x,y,43,a?.running?'#ffe28a':a?'#9affef':'#d1ddfff0',3);
+ if(a?.running){
+  c.translate(x,y);c.scale(Math.sign(a.x),1);c.strokeStyle='#ffe28a';c.lineWidth=5;
+  for(const dx of [-13,3]){c.beginPath();c.moveTo(dx,-12);c.lineTo(dx+11,0);c.lineTo(dx,12);c.stroke()}
+  c.restore();return
+ }
  circ(x,y,8,a?'#96ffec':'#c5d3ff');c.restore()
 }
 function key(x,width,key,label,id,col='#ffe98a'){
@@ -192,14 +197,14 @@ function panel(){
  key(20,98,'←','','left');key(138,98,'→','','right');
  dashMeter();shopBadge();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z','별 연결','hook','#8bfce9');key(1090,173,'X',hero.rope||hero.charge>0?'별궤도 킥':levels.volley?'연타 '+(hero.attack?.stage||0)+'/'+maxHits():hero.ground?'잽':'공중 킥','hit');
- const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':'두 번째는 길게';
+ const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':thumbPad?'스틱으로 이동':'두 번째는 길게';
  font(hint,hintCenter,657,20,'#97fff1',800,'center');
- font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
+ font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':thumbPad?'스틱 끝까지 밀어 달리기':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
  if(chain>0&&combo>1)heavy(combo+' HIT',45,138,42,'#ffea8d');
  if(noticeT>0)badge(640,136,notice,'#ffeb8b',172);
  if(mode==='ready'){
    c.save();c.shadowColor='#101442';c.shadowBlur=9;heavy('ORBIT KICK',640,278,60,'#fff9ed','center');c.restore();
-   badge(640,344,'방향키로 걷기  ·  두 번 눌러 달리기','#ffed9d',395);
+   badge(640,344,thumbPad?'살짝 밀면 걷기  ·  끝까지 밀면 달리기':'방향키로 걷기  ·  두 번 눌러 달리기','#ffed9d',395);
  }
  if(mode==='won'||mode==='lost'||mode==='pause'){
   rect(0,0,1280,720,'#05091bd1');heavy(mode==='won'?'CLEAR':mode==='lost'?'RETRY':'PAUSE',640,283,76,'#fff','center');
