@@ -163,7 +163,7 @@ function key(x,width,key,label,id,col='#ffe98a'){
  if(thumbPad){
   if(id==='left'){drawStick();return}
   if(id==='right')return;
-  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&hero.grab?.touchHeld,pressed=keys[id]||latched;
+  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&(hero.grab?.touchHeld||hero.touchRope),pressed=keys[id]||latched;
   const color={hook:'#76f4e6',hit:'#ffe48b',jump:'#e6dbff',dash:'#99e3ff'}[id];
   c.save();c.translate(cx,cy);c.lineJoin='round';
   const fill=pressed?['#336276ee','#172f51ed']:
@@ -199,7 +199,7 @@ function panel(){
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z','별 연결','hook','#8bfce9');key(1090,173,'X',hero.rope||hero.charge>0?'별궤도 킥':levels.volley?'연타 '+(hero.attack?.stage||0)+'/'+maxHits():hero.ground?'잽':'공중 킥','hit');
  const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':thumbPad?'스틱으로 이동':'두 번째는 길게';
  font(hint,hintCenter,657,20,'#97fff1',800,'center');
- font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':thumbPad?'스틱 끝까지 밀어 달리기':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
+ font(hero.touchRope?'Z 다시 탭해 놓기':hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':thumbPad?'스틱 끝까지 밀어 달리기':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
  if(chain>0&&combo>1)heavy(combo+' HIT',45,138,42,'#ffea8d');
  if(noticeT>0)badge(640,136,notice,'#ffeb8b',172);
  if(mode==='ready'){

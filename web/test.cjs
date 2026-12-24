@@ -217,6 +217,41 @@ const checkPracticeSize=async()=>{
 };
 await checkPracticeSize();
 
+// One tap must survive pointerup. Focus swings on a rope, Bari and Retake use timed star rides.
+const focusStart="underground=false;rail=null;field=false;reset();mode='play';setScene('game');beginCombat()";
+const zTap=()=>p.locator('#hook').tap(),xTap=()=>p.locator('#hit').tap();
+const focusReady=async()=>{
+ await q(focusStart);await settle();await zTap();assert(await q('introLocked()&&!hero.rope&&!hero.touchRope&&!keys.hook'));
+ await advanceTicks(312);assert(await q('!introLocked()&&!hero.rope'))
+};
+await focusReady();await zTap();await advanceTicks(120);
+console.log('Focus after 1s',await q('[!!hero.rope,keys.hook,hero.swing,hero.charge]'));
+await snap('focus-touch');
+assert(await q('hero.rope===anchors[0]&&hero.touchRope&&hero.swing>.99&&!keys.hook'));
+await zTap();await advanceTicks(2);assert(await q('!hero.rope&&!hero.touchRope&&!keys.hook&&hero.charge>0'));
+await focusReady();await down('north');await other('hook','north');await advanceTicks(51);
+assert(await q('hero.rope===anchors[0]'));
+await other('hit','north');await up();assert(await q('hero.attack?.power&&!hero.rope&&!hero.touchRope&&!keys.hook'));
+await advanceTicks(50);assert(await q("logs.filter(e=>e[0]==='star').length===1"));
+for(const key of ['jump','dash','pause','hurt']){
+ await focusReady();await zTap();await advanceTicks(35);assert(await q('!!hero.rope'));
+ if(key==='hurt')await q('hurt(boss.x)');
+ else await p.locator('#'+key).tap();
+ if(key==='pause'){assert(await q('exitBox.open'));await tap('Escape');await settle()}
+ await advanceTicks(2);assert(await q('!hero.rope&&!hero.touchRope&&!keys.hook'),key);
+}
+console.log('PASS Focus intro, Z latch, second tap, two-thumb X, jump, dash, pause, damage');
+await q("enterBari();rail.cp=6;rail.mask=railTotal;spawnBari(false);playBari();rail.boss=true;flight(boss,0)");await settle();
+await zTap();await advanceTicks(168);console.log('Bari after 1.4s',await q('[!!hero.link?.attached,keys.hook,boss.state]'));
+assert(await q('hero.link?.sky&&hero.link.attached&&!keys.hook'));await xTap();await advanceTicks(34);
+assert(await q("combatLog.filter(e=>e[0]==='motor'&&e[1]==='sky').length===1"));
+await q("enterTake();finishLines();rail.cp=3;rail.mask=killedThrough(20);rail.bridge=true;spawnTake(false);playBari();hero.x=9690;rail.introduced=true;chapterTick()");await settle();
+await advanceTicks(350);assert(await q("rail.boss&&boss.state==='warn'"));
+await zTap();await advanceTicks(95);console.log('Retake hang',await q('[!!hero.link?.hang,keys.hook,boss.state]'));
+assert(await q('hero.link?.hang&&!keys.hook'));await xTap();
+assert(await q('hero.link.armed'));await advanceTicks(254);assert(await q('boss.hp<90'));
+console.log('PASS Bari ride and Retake safe star, X from each boss star');
+
 // The explicit editions share the root save. The PC layout must win on a
 // touchscreen, and /mobile/ must show the stick even on a mouse-only machine.
 const snapshot=await q('JSON.stringify([completedChapters,levels,balance()])');
@@ -236,10 +271,18 @@ for(const edition of ['pc','mobile']){
   await p.keyboard.down('ArrowRight');await p.keyboard.down('z');await advanceTicks(30);
   assert(await q('hero.grab?.latched&&!hero.grab.touchHeld&&keys.hook'));
   await snap('desktop');await p.keyboard.up('z');await p.keyboard.up('ArrowRight');
-  assert(await q('!hero.grab&&!keys.hook'))
+  assert(await q('!hero.grab&&!keys.hook'));
+  await focusReady();await p.keyboard.down('z');await advanceTicks(90);
+  assert(await q('hero.rope&&keys.hook&&!hero.touchRope'));
+  await p.keyboard.up('z');assert(await q('!hero.rope&&!keys.hook'));
+  await zTap();assert(await q('!hero.rope&&!hero.touchRope'))
  }else{
   await down('north');await snap('mobile-joystick');await other('hook','north');
-  assert(await q('hero.link?.i===2&&!hero.grab'));await up()
+  assert(await q('hero.link?.i===2&&!hero.grab'));await up();
+  await focusReady();await zTap();await advanceTicks(135);
+  assert(await q('hero.touchRope&&hero.rope===anchors[0]&&!keys.hook'));
+  await zTap();assert(await q('!hero.touchRope&&!hero.rope'));
+  console.log('PASS explicit PC hold/release and mobile tap/re-tap on Focus')
  }
  assert.deepEqual(await q('starAudio.info().errors'),[])
 }

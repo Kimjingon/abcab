@@ -3,7 +3,7 @@ const MOVE={walk:216,run:480,double:.275,dashTicks:18,distance:216,cooldown:78};
 const anchors=[{x:388,y:169},{x:886,y:169}];
 let mode='ready',time=0,ac=null,keys={},hero,boss,shots,fx,txt,trail,hold,shake,chain,combo,readyT,ending,age,spark,notice,noticeT,logs=[];
 function reset(){
- hero={x:249,y:G,dir:1,hp:maxHealth(),stock:maxDash(),pendingDash:0,grabs:0,airJump:!!levels.jump,vx:0,vy:0,ground:true,phase:0,walkPhase:0,dash:0,dashDir:1,dashCD:0,runDir:0,tapDir:0,tapTime:-99,cd:0,hurt:0,ifr:0,land:0,charge:0,rope:null,attack:null};
+ hero={x:249,y:G,dir:1,hp:maxHealth(),stock:maxDash(),pendingDash:0,grabs:0,airJump:!!levels.jump,vx:0,vy:0,ground:true,phase:0,walkPhase:0,dash:0,dashDir:1,dashCD:0,runDir:0,tapDir:0,tapTime:-99,cd:0,hurt:0,ifr:0,land:0,charge:0,rope:null,touchRope:false,attack:null};
  boss={x:977,y:409,dir:-1,hp:115,full:115,t:0,state:'scan',pattern:0,hit:0,stun:0,aim:0,vx:0};
  shots=[];fx=[];txt=[];trail=[];keys={};hold=shake=combo=chain=readyT=ending=age=spark=noticeT=0;logs=[];
 }
@@ -27,11 +27,14 @@ function anchor(){
  }
  return anchors.slice().sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)).find(a=>!dir||(a.x-h.x)*dir>0)||anchors[0]
 }
+// Anchors are shared. Touch ownership must stay on the current hero.
+function clearRope(h){h.rope=null;h.touchRope=false}
 function detach(){
- let h=hero;if(!h.rope)return;h.rope=null;h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
+ let h=hero;if(!h.rope)return;clearRope(h);h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
 }
 function clearMovement(){
  if(hero.grab)hero.grab.touchHeld=false;
+ if(hero.touchRope)clearRope(hero);
  keys={};hero.runDir=hero.tapDir=0;hero.tapTime=-99;hero.pendingDash=0;hero.zQueue=[];
 }
 function stride(){const d=signDir();return d*speedFactor()*(d===hero.runDir?MOVE.run:MOVE.walk)}
@@ -52,7 +55,7 @@ function input(k,down=true,stamp=age){
  if(introLocked()||hero.garageTicks)return;
  const dir=k==='left'?-1:k==='right'?1:0;
  if(!down){
-  keys[k]=false;if(k==='hook'){if(field&&mode==='play')releaseEnemy();else if(!field)detach()}
+  keys[k]=false;if(k==='hook'){if(field&&mode==='play')releaseEnemy();else if(!field&&!hero.touchRope)detach()}
   if(dir&&dir===hero.runDir)hero.runDir=0;
   return
  }
@@ -113,7 +116,7 @@ function damage(n,xx,yy,superHit,kick){
 }
 function hurt(from){
  const h=hero;if(h.dash||h.ifr>0||ending||(h.attack?.power&&h.attack.t<.31))return;
- resetFree(h);h.runDir=h.tapDir=0;h.hp--;h.hurt=.32;h.ifr=1.15;h.rope=null;h.charge=0;h.attack=null;h.ground=false;h.vx=sg(h.x-from)*308;h.vy=-230;
+ resetFree(h);h.runDir=h.tapDir=0;h.hp--;h.hurt=.32;h.ifr=1.15;clearRope(h);h.charge=0;h.attack=null;h.ground=false;h.vx=sg(h.x-from)*308;h.vy=-230;
  hold=.057;shake=8;combo=0;chain=0;emit('zap-hit',h.x,h.y-94,2);globalThis.starAudio?.cue(h.hp<=0?'down':'hurt');logs.push('ouch');
  if(h.hp<=0){ending=.75;shots=[]}
 }
@@ -131,7 +134,7 @@ function fighter(){
   h.vx+=(v.x-h.x)*dt*17-h.vx*dt*4+d*dt*960;
   h.vy+=(v.y+152-h.y)*dt*27-h.vy*dt*7;
   h.vy=clamp(h.vy,-740,600);h.charge=1.1;
-  if(!keys.hook)detach();
+  if(!keys.hook&&!h.touchRope)detach();
  }else if(a){
   a.t+=dt;
   if(a.kick&&!a.hit&&a.t<.32){
@@ -208,7 +211,7 @@ function step(){
  if(hold>0){hold-=dt;return}
  time+=dt;age+=dt;chain-=dt;noticeT-=dt;shake*=.87;spark-=dt;
  fade=Math.max(0,fade-dt);if(field){fieldStep();return}
- if(!ending)fighter();else if(hero.hp){hero.attack=null;hero.rope=null;hero.vx*=.90;hero.x=clamp(hero.x+hero.vx*dt,65,1215);hero.vy+=dt*2100;hero.y=Math.min(G,hero.y+hero.vy*dt);hero.ground=hero.y===G}enemy();
+ if(!ending)fighter();else if(hero.hp){hero.attack=null;clearRope(hero);hero.vx*=.90;hero.x=clamp(hero.x+hero.vx*dt,65,1215);hero.vy+=dt*2100;hero.y=Math.min(G,hero.y+hero.vy*dt);hero.ground=hero.y===G}enemy();
  // Resolve contact for the final dash tick before returning control.
  if(hero.dash&&--hero.dash===0)endDash();
  fx=fx.filter(f=>(f.t+=dt*f.speed)*effectInfo[f.name].fps<effectInfo[f.name].frames);

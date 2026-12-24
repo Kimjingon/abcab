@@ -28,10 +28,18 @@ $('shop').onclick=openShop;$('map').onclick=()=>drill?leaveDrill():mapToggle();$
 function resume(){snd();if(mode==='map'){mapToggle();return}if(mode==='lost'){reset();say('Z 연결 → X 킥',2)}mode='play';sync()}
 function pause(){if(mode==='play'){mode='pause';clearMovement();sync()}else if(mode==='pause')resume()}
 $('pause').onclick=()=>mode==='play'?askHome():resume();$('restart').onclick=resume;
-// Touch lock belongs to the current enemy only. It is not a held keyboard key.
-// Star travel, the Focus rope, keyboard and mouse retain their own input rules.
+// A thumb tap owns only the connection it actually made. Timed star rides
+// consume a normal press/release pair and still accept the next transfer.
 function tapGrab(stamp){
  if(mode!=='play'&&mode!=='ready'||introLocked()||hero.garageTicks||keys.hook)return;
+ if(!field){
+  if(hero.touchRope){detach();return}
+  if(hero.rope)return;
+  input('hook',true,stamp);
+  if(hero.rope)hero.touchRope=true;
+  keys.hook=false;
+  return
+ }
  const g=hero.grab;
  if(g?.touchHeld){g.touchHeld=false;releaseEnemy();return}
  if(g)return;
@@ -96,7 +104,7 @@ for(const id of playButtons){
   finger=e.pointerId;b.setPointerCapture(finger);
   if(scene==='practice'){practiceKey(id,true);return}
   snd();
-  if(id==='hook'&&thumbPad&&field){tapGrab(e.timeStamp/1000);return}
+  if(id==='hook'&&thumbPad){tapGrab(e.timeStamp/1000);return}
   input(id,true,e.timeStamp/1000)
  };
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
