@@ -68,6 +68,12 @@ async function build(){
  html=patch(html,'</aside>','<progress id="download" aria-label="불러오기" max="1" value="0"></progress><button type="button" id="refreshPage" hidden onclick="location.reload()">다시 열기</button></aside>');
  html=html.replace('파일을 다시 열어 주세요. 계속 멈추면 다른 브라우저로 열어 주세요.','인터넷 연결을 확인하고 새로고침해 주세요.');
  fs.writeFileSync('index.html',html);
+ for(const mode of ['pc','mobile']){
+  fs.mkdirSync(mode,{recursive:true});
+  const page=patch(html,'<html lang="ko">','<html lang="ko" data-controls="'+mode+'">')
+   .replaceAll('href="media/','href="../media/').replaceAll('src="media/','src="../media/');
+  fs.writeFileSync(mode+'/index.html',page)
+ }
  const size=f=>fs.statSync(f).size;
  console.log('HTML',size('index.html'),'bundle',bundle,size(bundle),'art',Object.values(images).reduce((n,p)=>n+size(p),0),'total',Array.from(generated).reduce((n,p)=>n+size(p),0));
  const stale=fs.readdirSync(out).map(n=>out+'/'+n).filter(n=>!generated.has(n));

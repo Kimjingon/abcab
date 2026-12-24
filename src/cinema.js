@@ -136,7 +136,7 @@ function practice(){
  rect(422,162,436,6,'#424466',4);rect(422,162,436*clamp(still/.6,0,1),6,mint,4);
  rect(0,610,1280,110,'#080e26f7');
  key(20,98,'←','','left');key(138,98,'→','','right');
- label('←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
+ label(thumbPad?'조이스틱을 좌우로 밀어 걷고 손을 떼면 멈춰요':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
  label('R   다시 연습',1225,665,18,'#a3c6ec',700,'right')
 }
 function endingCard(){

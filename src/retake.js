@@ -93,9 +93,14 @@ function takeAim(){
  const h=hero,r=rail,d=signDir(),mob=targetMob(d);
  const star=takeStars.findIndex(([x,y],i)=>i>=2&&r.bridge&&passed([0,0,6,9,13,16,19][i])&&
   h.x>=[0,0,3860,4950,6080,7240,8220][i]&&x-h.x<=510*reachFactor()&&h.x<=x+125&&
-  h.y>=y+45&&(r.lastStar!==i||h.y>395&&d!==0));
+  h.y>=y+45&&(r.lastStar!==i||h.y>395&&(d!==0||keys.stick)));
  if(star<0)return {star:-1,mob};
  const [sx,sy]=takeStars[star];
+ if(keys.stick){
+  const dist=stickDistance(sx-h.x,sy-h.y+54);
+  if(!Number.isFinite(dist)||mob&&stickDistance(mob.x-h.x,mob.y-h.y+54)<dist)return {star:-1,mob}
+  return {star,mob:null}
+ }
  if(d&&mob&&takeDistance(mob.x,mob.y,d)<takeDistance(sx,sy,d))return {star:-1,mob};
  return {star,mob:null}
 }

@@ -1,5 +1,8 @@
 // Browser-only loader. The local one-file edition never requests a URL.
 const webMedia=(()=>{
+ // Resolve against this shared script, independently of the chosen entry page.
+ const root=new URL('../',document.currentScript.src);
+ const asset=file=>new URL(file,root).href;
  const bitmaps=new Map(),clips=new Map(),ready=new Set(),pending=new Map();
  const box=$('boot'),status=$('statusText'),bar=$('download');
  const words=s=>s?s.split(' '):[];
@@ -26,14 +29,14 @@ const webMedia=(()=>{
    const promise=new Promise((resolve,reject)=>{
     const img=new Image();img.decoding='async';
     img.onload=async()=>{try{if(img.decode)await img.decode()}catch{}art[key]=img;resolve()};
-    img.onerror=()=>reject(Error(key));img.src=images[key]
+    img.onerror=()=>reject(Error(key));img.src=asset(images[key])
    });
    bitmaps.set(key,promise)
   }
   return bitmaps.get(key)
  };
  function audio(key){
-  if(!clips.has(key))clips.set(key,fetch(audioClips[key],{credentials:'same-origin'}).then(r=>{
+  if(!clips.has(key))clips.set(key,fetch(asset(audioClips[key]),{credentials:'same-origin'}).then(r=>{
    if(!r.ok)throw Error(key);return r.arrayBuffer()
   }));
   return clips.get(key)

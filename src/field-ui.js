@@ -47,7 +47,7 @@ function fieldHud(){
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#767bb9',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',catching?'놓기':link?'별 연결':'포착 '+(maxChain()-hero.grabs)+'/'+maxChain(),'hook',(link||target||catching)?'#81ffdf':'#a4afc6');key(1090,173,'X',levels.volley?'연타 '+(catching?.requested||hero.attack?.stage||0)+'/'+maxHits():catching?'타격':hero.ground?'잽':'공중 킥','hit');
- font(catching?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,'#91fff1',800,'center');font(catching?.touchHeld?'이동 중에도 잡기 유지':catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',hintCenter,684,16,'#c9d0f7',700,'center');
+ font(catching?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,'#91fff1',800,'center');font(thumbPad&&canDrop(hero)?'↓ + 점프   아래층으로':catching?.touchHeld?'이동 중에도 잡기 유지':catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',hintCenter,684,16,'#c9d0f7',700,'center');
  if(mode==='ready'){
   c.save();c.shadowColor='#111033';c.shadowBlur=13;
   heavy('NIGHT DRIVE',640,196,56,'#fff7e3','center');c.restore();

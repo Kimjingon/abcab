@@ -30,7 +30,7 @@ function targetMob(aim=signDir()){
   if(!available(m)||(underground&&railProtected(m))||(hero.zSeen&(1<<m.id)))continue;
   const dx=m.x-hero.x,dy=m.y-hero.y+54,dist=Math.hypot(dx,dy),sx=m.x-cam.x,sy=m.y-cam.y;
   if(dist>495*reachFactor()||sx<25||sx>1255||sy<92||sy>587)continue;
-  const weight=underground&&rail.take&&aim?takeDistance(m.x,m.y,aim):dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
+  const weight=keys.stick?stickDistance(dx,dy):underground&&rail.take&&aim?takeDistance(m.x,m.y,aim):dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
   if(weight<score){best=m;score=weight}
  }
  return best

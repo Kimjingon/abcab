@@ -72,12 +72,14 @@ const images={"cards/p0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIw
 ,effectInfo={"crit-hit":{"id":"impacts/crit-hit","name":"Critical hit","fps":30,"loop":false,"frames":28,"frameSize":[216,136],"pivot":[84,106],"columns":5},"hit-spark":{"id":"impacts/hit-spark","name":"Hit spark","fps":30,"loop":false,"frames":16,"frameSize":[136,80],"pivot":[44,64],"columns":4},"heavy-landing":{"id":"impacts/heavy-landing","name":"Heavy landing","fps":30,"loop":false,"frames":49,"frameSize":[176,80],"pivot":[88,60],"columns":5,"act":{"windup":0.26,"recovery":0,"onBody":false,"targets":[],"hits":[{"t":0.005,"freeze":0.13,"shake":0.32,"amp":3,"push":1.2}],"poses":[{"t":-0.26,"how":"smooth","pose":{"turn":0.8,"y":-46,"crouch":-1,"lean":-1,"fx":-9,"fy":-42,"bx":10,"by":-42,"ffx":6,"ffy":-8,"fbx":-3,"fby":-3,"toeB":true,"ghost":1}},{"t":-0.01,"how":"in","pose":{"turn":0.8,"y":-6,"crouch":-1,"lean":-1,"fx":-9,"fy":-42,"bx":10,"by":-42,"ffx":6,"ffy":-8,"fbx":-3,"fby":-3,"toeB":true,"ghost":1}},{"t":0,"how":"snap","pose":{"y":0,"crouch":8,"lean":5,"fx":13,"fy":-8,"bx":-6,"by":-23,"ffx":11,"fbx":-10}},{"t":0.55,"how":"smooth","pose":{"y":0,"crouch":7,"lean":5,"fx":13,"fy":-8,"bx":-6,"by":-23,"ffx":11,"fbx":-10}},{"t":0.95,"how":"smooth","pose":{"y":0,"crouch":5,"lean":3,"fx":13,"fy":-15,"bx":-5,"by":-20,"ffx":11,"fbx":-10}},{"t":1.3,"how":"smooth","pose":{"crouch":3,"fx":11,"fy":-21,"bx":9,"by":-21,"ffx":7,"fbx":-7}},{"t":1.6,"how":"smooth","pose":{"crouch":3,"fx":11,"fy":-21,"bx":9,"by":-21,"ffx":7,"fbx":-7}}]}},"plasma-explosion":{"id":"explosions/plasma-explosion","name":"Plasma explosion","fps":30,"loop":false,"frames":52,"frameSize":[224,200],"pivot":[112,100],"columns":7},"zap-hit":{"id":"lightning/zap-hit","name":"Zap hit","fps":30,"loop":false,"frames":28,"frameSize":[144,112],"pivot":[76,56],"columns":5},"volley-flash":{"id":"impacts/crit-hit","name":"Critical hit","fps":30,"loop":false,"frames":28,"frameSize":[216,136],"pivot":[84,106],"columns":5},"volley-rise":{"id":"melee/uppercut","name":"Uppercut","fps":30,"loop":false,"frames":27,"frameSize":[132,128],"pivot":[48,110],"columns":6,"act":{"windup":0.42,"recovery":0.13,"onBody":false,"targets":[44],"hits":[{"t":0.076,"freeze":0.13,"shake":0.18,"amp":2,"push":-2.6}],"poses":[{"t":-0.42,"how":"smooth","pose":{"crouch":3,"fx":12,"fy":-25,"bx":9,"by":-27,"ffx":7,"fbx":-7,"lean":1}},{"t":-0.16,"how":"smooth","pose":{"crouch":7,"fx":8,"fy":-11,"bx":8,"by":-27,"ffx":10,"fbx":-9,"lean":3}},{"t":0,"how":"smooth","pose":{"crouch":8,"fx":8,"fy":-11,"bx":8,"by":-27,"ffx":10,"fbx":-9,"lean":3}},{"t":0.03,"how":"snap","pose":{"crouch":1,"fx":18,"fy":-27,"bx":-5,"by":-23,"ffx":9,"fbx":-7,"lean":4,"y":-4,"toeB":true,"ghost":1}},{"t":0.076,"how":"snap","pose":{"crouch":-1,"fx":12,"fy":-42,"bx":-6,"by":-21,"ffx":8,"fbx":-3,"lean":2,"x":1,"y":-11,"ffy":-8,"fby":-2,"toeB":true,"ghost":1}},{"t":0.3,"how":"smooth","pose":{"crouch":-1,"fx":12,"fy":-42,"bx":-6,"by":-21,"ffx":8,"fbx":-3,"lean":2,"x":1,"y":-13,"ffy":-8,"fby":-2,"toeB":true}},{"t":0.56,"how":"in","pose":{"crouch":2,"fx":13,"fy":-31,"bx":-6,"by":-21,"ffx":7,"fbx":-5,"lean":2,"x":1,"y":0,"ffy":-6,"fby":-5,"toeB":true}},{"t":0.6,"how":"snap","pose":{"crouch":7,"fx":12,"fy":-14,"bx":-6,"by":-16,"ffx":10,"fbx":-9,"lean":3,"y":0}},{"t":0.98,"how":"smooth","pose":{"crouch":3,"fx":12,"fy":-25,"bx":9,"by":-27,"ffx":7,"fbx":-7,"lean":1}}]}},"volley-wave":{"id":"explosions/plasma-explosion","name":"Plasma explosion","fps":30,"loop":false,"frames":52,"frameSize":[224,200],"pivot":[112,100],"columns":7}};
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
-const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
-// [centre x, centre y, touch width, touch height]. Keep each thumb's targets separate.
+const controlEdition=globalThis.document?.documentElement?.dataset?.controls||'auto';
+const thumbPad=controlEdition==='mobile'||controlEdition==='auto'&&globalThis.navigator?.maxTouchPoints>0;
+// Shared geometry for the canvas and the clipped DOM targets. Four adjacent
+// diamonds tile one large diamond. They meet at the same centre, without gutters.
+const padX=1080,padY=519,padR=94,diamond=(dx,dy)=>[padX+dx*padR,padY+dy*padR,2*padR,2*padR];
 const thumbGrid={
- left:[80,618,160,100],right:[256,618,160,100],
- dash:[1086,434,128,92],jump:[972,526,128,92],
- hit:[1200,526,128,92],hook:[1086,618,128,92]
+ left:[164,551,298,298],
+ jump:diamond(-1,0),dash:diamond(0,-1),hook:diamond(0,1),hit:diamond(1,0)
 };
 const hintCenter=thumbPad?608:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
@@ -588,8 +590,20 @@ function emit(name,x,y,z=1,dir=1,speed=1){fx.push({name,x,y,z,dir,t:0,speed})}
 function say(t,d=.78){notice=t;noticeT=d}
 function float(str,x,y,clr,big=false){txt.push({str,x,y,clr,big,life:.64})}
 function signDir(){return Number(!!keys.right)-Number(!!keys.left)}
+// Stick vectors are measured in world orientation, from the hero's chest.
+// A target must lie inside the 90-degree sector. Rank by true distance.
+function stickDistance(dx,dy){
+ const a=keys.stick,d=Math.hypot(dx,dy);
+ return a&&dx*a.x+dy*a.y<d*Math.SQRT1_2-1e-6?Infinity:d
+}
 function anchor(){
- let h=hero,dir=signDir();return anchors.slice().sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)).find(a=>!dir||(a.x-h.x)*dir>0)||anchors[0]
+ let h=hero,dir=signDir();
+ if(keys.stick){
+  const score=p=>stickDistance(p.x-h.x,p.y-h.y+86);
+  const a=anchors.slice().sort((p,q)=>score(p)-score(q))[0];
+  return Number.isFinite(score(a))?a:null
+ }
+ return anchors.slice().sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)).find(a=>!dir||(a.x-h.x)*dir>0)||anchors[0]
 }
 function detach(){
  let h=hero;if(!h.rope)return;h.rope=null;h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
@@ -646,7 +660,7 @@ function input(k,down=true,stamp=age){
   detach();h.ground=false;h.vy=-888;h.land=0;globalThis.starAudio?.cue('jump');emit('heavy-landing',h.x,h.y,.75,1,1.6)
  }
  if(k==='hook'&&!h.rope&&h.cd<.13){
-  h.rope=anchor();h.dir=sg(h.rope.x-h.x)||h.dir;h.ground=false;h.vy=-330;h.charge=1.1;h.land=0;
+  h.rope=anchor();if(!h.rope)return;h.dir=sg(h.rope.x-h.x)||h.dir;h.ground=false;h.vy=-330;h.charge=1.1;h.land=0;
   globalThis.starAudio?.cue('cable');globalThis.starAudio?.cue('ride',.63);h.swing=0;logs.push('link')
  }
  if(k==='hit'&&h.cd<=0){
@@ -828,6 +842,13 @@ function linkTarget(){
  return links.find(l=>Math.abs(h.x-l.start)<254*reachFactor()&&Math.abs(h.y-decks[l.from].y)<215*reachFactor()&&
  (h.ground?h.floor===l.from:(l.x-h.x)*l.dir>390)&&(signDir()||h.dir)===l.dir)
 }
+// Start below the current one-way surface only if there is a real landing
+// surface beneath these feet. No skipped collision ticks on the lower deck.
+function canDrop(h){
+ if(!field||!h.ground||h.link||h.grab||h.hurt||h.attack||h.dash||locked||restoreT||gateT)return false;
+ const list=underground?railDecks:decks,top=list[h.floor];
+ return !!top&&Math.abs(h.y-top.y)<1&&list.some(p=>p.y>h.y+3&&p.y-h.y<=400&&h.x>=p.x&&h.x<=p.x+p.w)
+}
 function fieldAction(k){
  let h=hero;
  if(underground&&rail.take&&takeAction(k))return;
@@ -859,6 +880,10 @@ function fieldAction(k){
  }
  if(h.attack)return;
  if(k==='jump'){
+  if(keys.stick?.y>=.65&&canDrop(h)){
+   h.ground=false;h.y+=2;h.vy=145;h.vx=0;h.buffer=h.coyote=h.land=h.releasePose=0;
+   h.kickGrace=0;return
+  }
   if(h.ground||h.coyote>0||h.airJump){
    if(!h.ground&&h.coyote<=0)h.airJump=false;
    if(h.dash)endDash();h.buffer=h.coyote=h.land=h.releasePose=0;h.ground=false;h.vy=-888;
@@ -1000,7 +1025,7 @@ function targetMob(aim=signDir()){
   if(!available(m)||(underground&&railProtected(m))||(hero.zSeen&(1<<m.id)))continue;
   const dx=m.x-hero.x,dy=m.y-hero.y+54,dist=Math.hypot(dx,dy),sx=m.x-cam.x,sy=m.y-cam.y;
   if(dist>495*reachFactor()||sx<25||sx>1255||sy<92||sy>587)continue;
-  const weight=underground&&rail.take&&aim?takeDistance(m.x,m.y,aim):dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
+  const weight=keys.stick?stickDistance(dx,dy):underground&&rail.take&&aim?takeDistance(m.x,m.y,aim):dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
   if(weight<score){best=m;score=weight}
  }
  return best
@@ -1430,32 +1455,50 @@ function effects(){
  for(let q of txt){c.save();c.globalAlpha=Math.min(1,q.life*4);c.shadowColor='#291036';c.shadowBlur=5;c.shadowOffsetY=4;heavy(q.str,q.x,q.y-75*(.64-q.life),42,q.clr,'center');c.restore()}
 }
 function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,18,color,800,'center')}
+function drawStick(){
+ const [cx,cy]=thumbGrid.left,a=keys.stick;
+ c.save();c.translate(cx,cy);c.lineCap='round';c.lineJoin='round';
+ circ(0,0,120,'#080e2a54');ring(0,0,120,'#d2dcff90',2.4);
+ ring(0,0,79,'#b1caff44',1.7);
+ for(let i=0;i<8;i++){
+  c.save();c.rotate(i*PI/4);
+  if(i%2===0){
+   const lit=a&&a.x*sin(i*PI/4)-a.y*cos(i*PI/4)>.68;
+   c.strokeStyle=lit?'#92fff4':'#f1f5ffe6';c.lineWidth=lit?5:3.5;
+   c.beginPath();c.moveTo(-11,-92);c.lineTo(0,-103);c.lineTo(11,-92);c.stroke()
+  }else circ(0,-99,2.5,'#cfddff9e');
+  c.restore()
+ }
+ if(a){
+  const angle=Math.atan2(a.y,a.x);
+  ring(0,0,120,'#80fff1',5,angle-.36,.72);
+  line(0,0,a.x*67*a.travel,a.y*67*a.travel,'#71ffeb50',20)
+ }
+ const x=a?a.x*66*a.travel:0,y=a?a.y*66*a.travel:0;
+ circ(x,y,47,'#0c103eb0');
+ circ(x,y,43,grad(x,y-44,x,y+44,a?'#438594e6':'#546494d4','#1a2241dc'));
+ ring(x,y,43,a?'#9affef':'#d1ddfff0',3);
+ circ(x,y,8,a?'#96ffec':'#c5d3ff');c.restore()
+}
 function key(x,width,key,label,id,col='#ffe98a'){
- if(thumbPad&&id in thumbGrid){
+ if(thumbPad){
+  if(id==='left'){drawStick();return}
+  if(id==='right')return;
   const [cx,cy]=thumbGrid[id],latched=id==='hook'&&hero.grab?.touchHeld,pressed=keys[id]||latched;
-  if(id==='left'||id==='right'){
-   // No interior fill, including held directions. The inner keyline keeps
-   // the arrows legible against moving platform stripes.
-   const tint=pressed?'#79ffeb':'#f2f5ff';
-   c.save();c.lineCap='round';c.lineJoin='round';
-   outline(cx-74,cy-41,148,81,15,'#111833b0',pressed?6:4);
-   outline(cx-74,cy-41,148,81,15,pressed?tint:'#dae4ffbd',pressed?3.6:2);
-   c.translate(cx,cy);c.scale(id==='right'?1:-1,1);
-   c.beginPath();c.moveTo(-17,0);c.lineTo(17,0);c.moveTo(5,-11);c.lineTo(17,0);c.lineTo(5,11);
-   c.lineWidth=7;c.strokeStyle='#111833c9';c.stroke();
-   c.lineWidth=pressed?4.2:3.4;c.strokeStyle=tint;c.stroke();c.restore();return
-  }
-  c.save();
-  const color=id==='hook'?'#76f4e6':id==='hit'?'#ffe48b':id==='jump'?'#e6dbff':'#99e3ff';
-  rect(cx-55,cy-39,110,82,pressed?'#2a4261e8':'#0b1129b8',36);
-  outline(cx-55,cy-39,110,82,36,color+(pressed?'ff':'98'),pressed?4:2);
-  if(id==='jump'||id==='dash'){
-   font(label,cx,cy-(id==='dash'?4:0),23,color,900,'center')
-  }else{
-   font(key,cx,cy-13,30,color,900,'center');
+  const color={hook:'#76f4e6',hit:'#ffe48b',jump:'#e6dbff',dash:'#99e3ff'}[id];
+  c.save();c.translate(cx,cy);c.lineJoin='round';
+  const fill=pressed?['#336276ee','#172f51ed']:
+   ({jump:['#403267b8','#1c1741bd'],dash:['#173c62bd','#101e44b8'],
+     hook:['#154751cf','#102343d9'],hit:['#533c43bf','#241c39c9']})[id];
+  c.beginPath();c.moveTo(0,-padR);c.lineTo(padR,0);c.lineTo(0,padR);c.lineTo(-padR,0);c.closePath();
+  c.fillStyle=grad(0,-padR,0,padR,...fill);c.fill();
+  c.lineWidth=pressed?4:2;c.strokeStyle=color+(pressed?'ff':'b8');c.stroke();
+  c.shadowColor='#080f27';c.shadowBlur=5;c.shadowOffsetY=2;
+  if(id==='jump'||id==='dash')font(label,0,id==='dash'?-5:0,24,color,900,'center');
+  else{
    const caption=id==='hook'?label.replace('포착','포획'):
     hero.ground&&!hero.grab&&!hero.attack?label.replace('연타 0/','잽 0/'):label;
-   font(latched?'탭해 놓기':caption,cx,cy+17,16,'#ffffff',800,'center')
+   font(key,0,-14,34,color,900,'center');font(latched?'탭해 놓기':caption,0,19,18,'#fff',800,'center')
   }
   c.restore();return
  }
@@ -1695,7 +1738,7 @@ function fieldHud(){
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#767bb9',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',catching?'놓기':link?'별 연결':'포착 '+(maxChain()-hero.grabs)+'/'+maxChain(),'hook',(link||target||catching)?'#81ffdf':'#a4afc6');key(1090,173,'X',levels.volley?'연타 '+(catching?.requested||hero.attack?.stage||0)+'/'+maxHits():catching?'타격':hero.ground?'잽':'공중 킥','hit');
- font(catching?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,'#91fff1',800,'center');font(catching?.touchHeld?'이동 중에도 잡기 유지':catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',hintCenter,684,16,'#c9d0f7',700,'center');
+ font(catching?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,'#91fff1',800,'center');font(thumbPad&&canDrop(hero)?'↓ + 점프   아래층으로':catching?.touchHeld?'이동 중에도 잡기 유지':catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',hintCenter,684,16,'#c9d0f7',700,'center');
  if(mode==='ready'){
   c.save();c.shadowColor='#111033';c.shadowBlur=13;
   heavy('NIGHT DRIVE',640,196,56,'#fff7e3','center');c.restore();
@@ -2138,7 +2181,7 @@ function practice(){
  rect(422,162,436,6,'#424466',4);rect(422,162,436*clamp(still/.6,0,1),6,mint,4);
  rect(0,610,1280,110,'#080e26f7');
  key(20,98,'←','','left');key(138,98,'→','','right');
- label('←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
+ label(thumbPad?'조이스틱을 좌우로 밀어 걷고 손을 떼면 멈춰요':'←  →   걷기      ·      손을 떼면 멈추기',640,665,23,paper,800,'center');
  label('R   다시 연습',1225,665,18,'#a3c6ec',700,'right')
 }
 function endingCard(){
@@ -3047,7 +3090,7 @@ function railHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',sky?'별 타기':r.boss?'잠김':g?'놓기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',sky||target||g?mint:'#999cba');
  key(1090,173,'X',sky?'별 킥':levels.volley?'연타 '+(g?.requested||h.attack?.stage||0)+'/'+maxHits():g?'타격':h.ground?'잽':'공중 킥','hit');
- label(g?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target&&!r.boss?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,mint,850,'center');label(g?.touchHeld?'대시로 잡기 이탈':r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',hintCenter,685,16,'#bec9eb',750,'center');
+ label(g?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target&&!r.boss?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,mint,850,'center');label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':g?.touchHeld?'대시로 잡기 이탈':r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',hintCenter,685,16,'#bec9eb',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#070a26ca');heavy('PAUSE',640,300,64,paper,'center');badge(640,389,'계속하기   ↵',gold,226)}
  if(screenMap)railMap()
 }
@@ -4090,9 +4133,14 @@ function takeAim(){
  const h=hero,r=rail,d=signDir(),mob=targetMob(d);
  const star=takeStars.findIndex(([x,y],i)=>i>=2&&r.bridge&&passed([0,0,6,9,13,16,19][i])&&
   h.x>=[0,0,3860,4950,6080,7240,8220][i]&&x-h.x<=510*reachFactor()&&h.x<=x+125&&
-  h.y>=y+45&&(r.lastStar!==i||h.y>395&&d!==0));
+  h.y>=y+45&&(r.lastStar!==i||h.y>395&&(d!==0||keys.stick)));
  if(star<0)return {star:-1,mob};
  const [sx,sy]=takeStars[star];
+ if(keys.stick){
+  const dist=stickDistance(sx-h.x,sy-h.y+54);
+  if(!Number.isFinite(dist)||mob&&stickDistance(mob.x-h.x,mob.y-h.y+54)<dist)return {star:-1,mob}
+  return {star,mob:null}
+ }
  if(d&&mob&&takeDistance(mob.x,mob.y,d)<takeDistance(sx,sy,d))return {star:-1,mob};
  return {star,mob:null}
 }
@@ -4405,7 +4453,7 @@ function takeTip(){
  if(!passed(2))return '거울 속 잔상은 안전해요';
  if(!r.bridge)return hero.link?'Z를 한 번 더 눌러 갈아타기':'조명 다리에서 별 두 개 연결';
  if(!passed(6))return '위아래 장비를 모두 정지';
- if(!passed(9))return '방향 + Z  가까운 대상  /  Z  별 우선';
+ if(!passed(9))return thumbPad?'스틱으로 조준  ·  Z 포획':'방향 + Z  가까운 대상  /  Z  별 우선';
  if(!passed(13))return foes[10].hp?'위층 중계기를 먼저 파괴':'보호막 해제    ·    남은 장비 처리';
  if(!passed(19))return r.echo?(r.echo.t<2?'녹화 중    ·    경로를 유도':r.echo.t<3.1?'분홍 경로를 벗어나세요':'재생 중    ·    잔상 주의'):'다음 통로로 이동';
  return passed(20)?'오른쪽 편집실로 이동':({guard:'돌진형 접근',tell:'벽까지 돌진! 점프 준비',rush:'지금 점프!',exposed:'충돌! 지금 공격하세요'})[foes[19].state]
@@ -4437,7 +4485,7 @@ function takeHud(){
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',h.grab?'놓기':at>=0?'별 타기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',at>=0||targetMob()||h.grab?mint:'#aaa5cf');
  key(1090,173,'X',h.link?.kick?'직선 킥':h.link?.armed?'킥 예약':fieldStarWindow(h)||h.link?.rt&&(!r.boss||['warn','play','return','copy','weak'].includes(b.state))?'별 킥':r.boss&&h.link?'대기':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
  label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
- label(h.grab?.touchHeld?'대시로 잡기 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
+ label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':h.grab?.touchHeld?'대시로 잡기 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#060b23ca');heavy('PAUSE',640,310,68,paper,'center');badge(640,394,'계속하기   ↵',gold,226)}
  if(screenMap){
   rect(0,0,1280,720,'#060921e8');tag('1장    /    03     리허설이 끝나지 않아');
@@ -4556,7 +4604,7 @@ function sync(){
  $('again').setAttribute('aria-label',underground?'타이틀로':'처음부터');
  $('map').setAttribute('aria-label',drill?'연습 종료':'경로 지도 열기 또는 닫기');
  let game=scene==='game',training=scene==='practice';
- for(const k of playButtons)$(k).hidden=!(game&&mode==='play'||training&&['left','right'].includes(k));
+ for(const k of playButtons)$(k).hidden=thumbPad&&k==='right'||!(game&&mode==='play'||training&&['left','right'].includes(k));
  $('restart').hidden=!game||!['pause','lost','won'].includes(mode);
  $('map').hidden=!game||!field||mode==='pause';$('again').hidden=!game||!screenMap;
  $('pause').hidden=!game||screenMap;
@@ -4578,12 +4626,49 @@ function tapGrab(stamp){
  if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
  else input('hook',false)
 }
+// One captured finger can slide through neutral and reverse. Up and down
+// NEVER synthesize a jump. A second touch is always free to use the action pad.
+function bindStick(b){
+ b.setAttribute('aria-label','이동 및 Z 조준 조이스틱. 아래로 밀고 점프하면 아래층으로 이동');
+ let finger=null,owner=null,dir=0;
+ function steer(next,stamp){
+  if(dir===next)return;
+  const send=(d,v)=>{const k=d<0?'left':'right';if(scene==='practice')practiceKey(k,v);else input(k,v,stamp)};
+  if(dir)send(dir,false);
+  dir=next;if(dir)send(dir,true)
+ }
+ function move(e){
+  if(e.pointerId!==finger||keys!==owner)return;
+  const rect=b.getBoundingClientRect();
+  const x=(e.clientX-rect.left-rect.width/2)*2/rect.width,y=(e.clientY-rect.top-rect.height/2)*2/rect.height;
+  const length=Math.hypot(x,y),active=length>(keys.stick ? .14 : .21);
+  const a=active?{x:x/length,y:y/length,travel:Math.min(1,length/.68)}:null;
+  keys.stick=a;
+  steer(a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0,e.timeStamp/1000)
+ }
+ b.onpointerdown=e=>{
+  e.preventDefault();
+  if(finger!==null||scene==='game'&&(introLocked()||hero.garageTicks))return;
+  finger=e.pointerId;owner=keys;b.setPointerCapture(finger);move(e)
+ };
+ b.onpointermove=move;
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  if(finger!==e.pointerId)return;
+  if(keys===owner){keys.stick=null;steer(0,e.timeStamp/1000)}
+  dir=0;finger=owner=null
+ }
+}
 for(const id of playButtons){
  const b=$(id);
  if(thumbPad){
+  if(id==='right'){b.hidden=true;continue}
   const [x,y,w,h]=thumbGrid[id];
   b.style.left=(x-w/2)/12.8+'%';b.style.width=w/12.8+'%';
   b.style.height=h/7.2+'%';b.style.bottom=(720-y-h/2)/7.2+'%';
+  if(id==='left'){bindStick(b);continue}
+  // Overlap only the 1% seam so fractional CSS pixels cannot swallow a tap.
+  b.style.clipPath='polygon(50% -1%,101% 50%,50% 101%,-1% 50%)';
+  b.style.webkitClipPath=b.style.clipPath;
   if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
  }
  let finger=null;
@@ -4592,7 +4677,7 @@ for(const id of playButtons){
   finger=e.pointerId;b.setPointerCapture(finger);
   if(scene==='practice'){practiceKey(id,true);return}
   snd();
-  if(id==='hook'&&e.pointerType==='touch'&&field){tapGrab(e.timeStamp/1000);return}
+  if(id==='hook'&&thumbPad&&field){tapGrab(e.timeStamp/1000);return}
   input(id,true,e.timeStamp/1000)
  };
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{

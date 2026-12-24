@@ -12,8 +12,20 @@ function emit(name,x,y,z=1,dir=1,speed=1){fx.push({name,x,y,z,dir,t:0,speed})}
 function say(t,d=.78){notice=t;noticeT=d}
 function float(str,x,y,clr,big=false){txt.push({str,x,y,clr,big,life:.64})}
 function signDir(){return Number(!!keys.right)-Number(!!keys.left)}
+// Stick vectors are measured in world orientation, from the hero's chest.
+// A target must lie inside the 90-degree sector. Rank by true distance.
+function stickDistance(dx,dy){
+ const a=keys.stick,d=Math.hypot(dx,dy);
+ return a&&dx*a.x+dy*a.y<d*Math.SQRT1_2-1e-6?Infinity:d
+}
 function anchor(){
- let h=hero,dir=signDir();return anchors.slice().sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)).find(a=>!dir||(a.x-h.x)*dir>0)||anchors[0]
+ let h=hero,dir=signDir();
+ if(keys.stick){
+  const score=p=>stickDistance(p.x-h.x,p.y-h.y+86);
+  const a=anchors.slice().sort((p,q)=>score(p)-score(q))[0];
+  return Number.isFinite(score(a))?a:null
+ }
+ return anchors.slice().sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x)).find(a=>!dir||(a.x-h.x)*dir>0)||anchors[0]
 }
 function detach(){
  let h=hero;if(!h.rope)return;h.rope=null;h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
@@ -70,7 +82,7 @@ function input(k,down=true,stamp=age){
   detach();h.ground=false;h.vy=-888;h.land=0;globalThis.starAudio?.cue('jump');emit('heavy-landing',h.x,h.y,.75,1,1.6)
  }
  if(k==='hook'&&!h.rope&&h.cd<.13){
-  h.rope=anchor();h.dir=sg(h.rope.x-h.x)||h.dir;h.ground=false;h.vy=-330;h.charge=1.1;h.land=0;
+  h.rope=anchor();if(!h.rope)return;h.dir=sg(h.rope.x-h.x)||h.dir;h.ground=false;h.vy=-330;h.charge=1.1;h.land=0;
   globalThis.starAudio?.cue('cable');globalThis.starAudio?.cue('ride',.63);h.swing=0;logs.push('link')
  }
  if(k==='hit'&&h.cd<=0){

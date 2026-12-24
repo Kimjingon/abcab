@@ -17,7 +17,7 @@ function sync(){
  $('again').setAttribute('aria-label',underground?'타이틀로':'처음부터');
  $('map').setAttribute('aria-label',drill?'연습 종료':'경로 지도 열기 또는 닫기');
  let game=scene==='game',training=scene==='practice';
- for(const k of playButtons)$(k).hidden=!(game&&mode==='play'||training&&['left','right'].includes(k));
+ for(const k of playButtons)$(k).hidden=thumbPad&&k==='right'||!(game&&mode==='play'||training&&['left','right'].includes(k));
  $('restart').hidden=!game||!['pause','lost','won'].includes(mode);
  $('map').hidden=!game||!field||mode==='pause';$('again').hidden=!game||!screenMap;
  $('pause').hidden=!game||screenMap;
@@ -39,12 +39,49 @@ function tapGrab(stamp){
  if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
  else input('hook',false)
 }
+// One captured finger can slide through neutral and reverse. Up and down
+// NEVER synthesize a jump. A second touch is always free to use the action pad.
+function bindStick(b){
+ b.setAttribute('aria-label','이동 및 Z 조준 조이스틱. 아래로 밀고 점프하면 아래층으로 이동');
+ let finger=null,owner=null,dir=0;
+ function steer(next,stamp){
+  if(dir===next)return;
+  const send=(d,v)=>{const k=d<0?'left':'right';if(scene==='practice')practiceKey(k,v);else input(k,v,stamp)};
+  if(dir)send(dir,false);
+  dir=next;if(dir)send(dir,true)
+ }
+ function move(e){
+  if(e.pointerId!==finger||keys!==owner)return;
+  const rect=b.getBoundingClientRect();
+  const x=(e.clientX-rect.left-rect.width/2)*2/rect.width,y=(e.clientY-rect.top-rect.height/2)*2/rect.height;
+  const length=Math.hypot(x,y),active=length>(keys.stick ? .14 : .21);
+  const a=active?{x:x/length,y:y/length,travel:Math.min(1,length/.68)}:null;
+  keys.stick=a;
+  steer(a&&Math.abs(a.x)>(dir ? .32 : .42)?Math.sign(a.x):0,e.timeStamp/1000)
+ }
+ b.onpointerdown=e=>{
+  e.preventDefault();
+  if(finger!==null||scene==='game'&&(introLocked()||hero.garageTicks))return;
+  finger=e.pointerId;owner=keys;b.setPointerCapture(finger);move(e)
+ };
+ b.onpointermove=move;
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  if(finger!==e.pointerId)return;
+  if(keys===owner){keys.stick=null;steer(0,e.timeStamp/1000)}
+  dir=0;finger=owner=null
+ }
+}
 for(const id of playButtons){
  const b=$(id);
  if(thumbPad){
+  if(id==='right'){b.hidden=true;continue}
   const [x,y,w,h]=thumbGrid[id];
   b.style.left=(x-w/2)/12.8+'%';b.style.width=w/12.8+'%';
   b.style.height=h/7.2+'%';b.style.bottom=(720-y-h/2)/7.2+'%';
+  if(id==='left'){bindStick(b);continue}
+  // Overlap only the 1% seam so fractional CSS pixels cannot swallow a tap.
+  b.style.clipPath='polygon(50% -1%,101% 50%,50% 101%,-1% 50%)';
+  b.style.webkitClipPath=b.style.clipPath;
   if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
  }
  let finger=null;
@@ -53,7 +90,7 @@ for(const id of playButtons){
   finger=e.pointerId;b.setPointerCapture(finger);
   if(scene==='practice'){practiceKey(id,true);return}
   snd();
-  if(id==='hook'&&e.pointerType==='touch'&&field){tapGrab(e.timeStamp/1000);return}
+  if(id==='hook'&&thumbPad&&field){tapGrab(e.timeStamp/1000);return}
   input(id,true,e.timeStamp/1000)
  };
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{

@@ -12,14 +12,15 @@ const errors=[],calls=[],seen=[];
 p.on('pageerror',e=>{errors.push(e.message);console.error(e.message.slice(0,160))});
 p.on('console',m=>{if(m.type()==='error')console.warn(m.text().slice(0,120))});
 let failing=false;
-await p.route('**/*',async route=>{
- const u=route.request().url(),f=u.slice(base.length)||'index.html';
- if(!u.startsWith(base)||!/^index.html$|^media\/[a-zA-Z0-9.-]+$/.test(f)||!fs.existsSync(f)){errors.push(u);return route.abort()}
+const localRoute=async route=>{
+ const u=route.request().url(),rel=u.slice(base.length),f=!rel||rel.endsWith('/')?rel+'index.html':rel;
+ if(!u.startsWith(base)||!/^(?:(?:pc|mobile)\/)?index\.html$|^media\/[a-zA-Z0-9.-]+$/.test(f)||!fs.existsSync(f)){errors.push(u);return route.abort()}
  const body=fs.readFileSync(f),size=/\.(html|js)$/.test(f)?zlib.gzipSync(body).length:body.length;
  calls.push([f,size]);if(failing&&f.startsWith('media/city.'))return route.abort();
  if(f.startsWith('media/academy.'))await new Promise(r=>setTimeout(r,450));
  return route.fulfill({path:f,contentType:({html:'text/html; charset=utf-8',js:'application/javascript',webp:'image/webp',mp3:'audio/mpeg',wav:'audio/wav'})[f.split('.').pop()]})
-});
+};
+await p.route('**/*',localRoute);
 await p.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;return 1}});
 const q=s=>p.evaluate(s),tap=k=>p.keyboard.press(k),wait=async s=>{for(let n=0;n<350;n++){if(await q(s))return;await p.waitForTimeout(25)}throw Error("timeout "+s)};
 const settle=async()=>{await wait('loaded&&!webMedia.hold()');await q('chapterRender();starAudio.tick()')};
@@ -85,44 +86,57 @@ console.log('PASS keyboard direction and touch Z-X field impact');
 // Real multi-touch pointer capture. The left thumb stays down while the right
 // thumb alternates between Z, X, jump and dash. No simultaneous third contact.
 const cdp=await p.context().newCDPSession(p),boxes={};
-for(const name of ['left','right','dash','jump','hook','hit']){
+for(const name of ['left','dash','jump','hook','hit']){
  const box=await p.locator('#'+name).boundingBox();
- boxes[name]={x:box.x+box.width/2,y:box.y+box.height/2,id:name==='right'||name==='left'?1:2};
- assert(box.width>44&&box.height>44);
+ boxes[name]={x:box.x+box.width/2,y:box.y+box.height/2,id:name==='left'?1:2};
+ assert(box.width>90&&box.height>90);
 }
-assert(Math.abs(boxes.left.y-618*390/720)<1);
-assert.equal(boxes.left.y,boxes.right.y);
-const gap=await p.evaluate(()=>{
- const l=document.querySelector('#left').getBoundingClientRect(),r=document.querySelector('#right').getBoundingClientRect();
- return [r.left-l.right,document.elementFromPoint((r.left+l.right)/2,l.top+l.height/2)?.id]
-});
-assert(Math.abs(gap[0]-16*390/720)<.5&&!['left','right'].includes(gap[1]));
+assert.equal(await p.locator('#right').isVisible(),false);
 assert(boxes.jump.x>422&&boxes.jump.x<boxes.dash.x&&boxes.dash.x<boxes.hit.x);
 assert(boxes.dash.y<boxes.jump.y&&boxes.jump.y<boxes.hook.y);
 assert(Math.abs(boxes.hook.x-boxes.dash.x)<1&&Math.abs(boxes.jump.y-boxes.hit.y)<1);
-console.log('PASS arrow gap',gap[0], 'px, top dash, left jump');
-for(const [name,pos] of Object.entries(boxes)){
- assert.equal(await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pos),name);
-}
-console.log('PASS mobile diamond layout and all six touch centres');
-assert(await p.evaluate(()=>{
- const original=keys.left;
- try{
-  for(const pressed of [false,true]){
-   keys.left=pressed;
-   c.clearRect(0,560,160,150);key(20,98,'←','','left');
-   const pixels=c.getImageData(0,560,160,150).data;
-   const alpha=(x,y)=>pixels[4*(x+160*y)+3];
-   if(alpha(33,41)||alpha(127,76)||!alpha(80,58)||!alpha(6,58))return false
+const dead=await p.evaluate(b=>{
+ const inside=(x,y)=>document.elementFromPoint(x,y)?.id;
+ const x=b.dash.x,y=b.jump.y,r=b.hit.x-x,fail=[];
+ for(const [name,v] of Object.entries(b))if(inside(v.x,v.y)!==name)fail.push(name);
+ for(let j=-98;j<=98;j+=2)for(let i=-98;i<=98;i+=2){
+  if(Math.abs(i)+Math.abs(j)>r*2-2)continue;
+  const id=inside(x+i,y+j);
+  if(!['dash','hook','hit','jump'].includes(id))fail.push([i,j,id]);
+  else if(Math.abs(Math.abs(j)-Math.abs(i))>2){
+   const expect=Math.abs(i)>Math.abs(j)?i>0?'hit':'jump':j>0?'hook':'dash';
+   if(expect!==id)fail.push([i,j,id,expect])
   }
-  return true
- }finally{keys.left=original;chapterRender()}
-}));
-console.log('PASS transparent arrow interior, held and idle');
+ }
+ return fail.slice(0,5)
+},boxes);
+assert.deepEqual(dead,[]);
+console.log('PASS full diamond surface, centres, edges, layout');
+const stick=boxes.left;
+for(const [name,x,y] of [['right',58,0],['west',-58,0],['north',0,-58],['south',0,58],['ne',45,-45],['tiny',4,0]]){
+ boxes[name]={x:stick.x+x,y:stick.y+y,id:1}
+}
 const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ids.map(k=>boxes[k])});
-const down=()=>fingers('touchStart','right'),up=()=>fingers('touchEnd');
-const other=async id=>{await fingers('touchStart','right',id);await fingers('touchEnd',id)};
+const down=(direction='right')=>fingers('touchStart',direction),up=()=>fingers('touchEnd');
+const other=async(id,dir='right')=>{await fingers('touchStart',dir,id);await fingers('touchEnd',id)};
 const advanceTicks=n=>q('for(let i=0;i<'+n+';i++)chapterTick()');
+await q(cp);await down('tiny');assert(await q('!signDir()&&!keys.stick'));
+await fingers('touchMove','right');await p.waitForTimeout(50);assert.equal(await q('signDir()'),1);
+await fingers('touchMove','west');await p.waitForTimeout(50);assert.equal(await q('signDir()'),-1);
+await fingers('touchMove','north');await p.waitForTimeout(50);await advanceTicks(8);
+assert(await q('!signDir()&&hero.ground&&hero.y===520&&takeTarget()===2'));
+await snap('pad-aim');await other('hook','north');assert(await q('hero.link.i===2&&!hero.grab'));await up();
+await advanceTicks(80);assert(await q('hero.floor===4&&hero.ground&&hero.y===360'));
+await down('south');await advanceTicks(2);assert(await q('hero.ground&&canDrop(hero)&&targetMob().id===6'));
+await snap('pad-down');await other('jump','south');assert(await q('!hero.ground&&hero.vy>0'));await up();
+await advanceTicks(48);assert(await q('hero.ground&&hero.floor===2&&hero.y===520'));
+await q(cp);await down('south');await other('jump','south');assert(await q('hero.vy<0'));await up();
+await q(cp);await down('ne');assert(await q('hero.ground&&!keys.jump&&takeTarget()===-1&&targetMob().id===6'));await up();
+await q(cp);await down('west');await other('hook','west');assert(await q('!hero.link&&!hero.grab'));await up();
+await q(cp);await down('north');await other('hook','north');await up();await advanceTicks(82);
+await down('south');await other('hook','south');assert.equal(await q('hero.grab.m.id'),6);await up();
+await q(cp);await down();await fingers('touchCancel');assert(await q('!signDir()&&!keys.stick'));
+console.log('PASS neutral, reversal, up aims without jump, diagonal nearest, down-Z, single-floor drop, solid ground, cancel');
 await q(cp);await down();await snap('pad-ready');await other('hook');await advanceTicks(108);
 assert(await q('keys.right&&!keys.hook&&hero.grab?.touchHeld&&hero.grab.latched&&hero.grab.m.id===6'));
 await snap('hold');await other('hit');await advanceTicks(22);
@@ -150,6 +164,53 @@ await q(bridgeStart);await p.locator('#hook').tap();await advanceTicks(20);await
 await advanceTicks(134);assert(await q("rail.bridge&&hero.link.kick&&hero.grabs===0"));
 await advanceTicks(26);assert(await q("hero.lance&&combatLog.some(a=>a[0]==='starKick')"));
 console.log("PASS two mobile Z taps for two stars; Z-X for transfer into impact");
+
+// Isolated platform fixtures exercise the same touch events on the first two maps.
+await q("enterBari();rail.cp=2;rail.mask=7;spawnBari(false);playBari();Object.assign(hero,{x:3400,y:345,floor:4})");await settle();
+await down('south');await other('jump','south');await up();await advanceTicks(44);
+assert(await q('hero.ground&&hero.floor===1&&hero.y===480'));
+await q("underground=false;rail=null;checkpoint=2;cleared=7;garageDone=true;spawn(true);setScene('game');Object.assign(hero,{x:3220,y:630,floor:7})");await settle();
+await down('south');await other('jump','south');await up();await advanceTicks(62);
+assert(await q('hero.ground&&hero.floor===5&&hero.y===890'));
+await q("setScene('practice')");await settle();await down();await advanceTicks(14);assert(await q('walkKeys.right'));await up();
+assert(await q('!walkKeys.right&&!keys.stick'));
+console.log('PASS upper floors in chapters 1 and 2 and practice stick release');
+// The explicit editions share the root save. The PC layout must win on a
+// touchscreen, and /mobile/ must show the stick even on a mouse-only machine.
+const snapshot=await q('JSON.stringify([completedChapters,levels,balance()])');
+for(const edition of ['pc','mobile']){
+ await p.goto(base+edition+'/');await wait('window.frame&&loaded');
+ assert.equal(await q('controlEdition'),edition);
+ assert.equal(await q('!!thumbPad'),edition==='mobile');
+ assert.equal(await q('JSON.stringify([completedChapters,levels,balance()])'),snapshot);
+ if(await q('awaitingStart'))await tap('Enter');
+ await tap('Escape');await settle();
+ await q("enterTake();finishLines();rail.cp=1;rail.mask=63;rail.bridge=true;spawnTake(false)");await settle();
+ assert.equal(await p.locator('#right').isVisible(),edition==='pc');
+ if(edition==='pc'){
+  await p.keyboard.down('ArrowRight');await p.keyboard.down('z');await advanceTicks(30);
+  assert(await q('hero.grab?.latched&&!hero.grab.touchHeld&&keys.hook'));
+  await snap('desktop');await p.keyboard.up('z');await p.keyboard.up('ArrowRight');
+  assert(await q('!hero.grab&&!keys.hook'))
+ }else{
+  await down('north');await snap('mobile-joystick');await other('hook','north');
+  assert(await q('hero.link?.i===2&&!hero.grab'));await up()
+ }
+ assert.deepEqual(await q('starAudio.info().errors'),[])
+}
+const pc=await b.newPage({offline:true,hasTouch:false,viewport:{width:1280,height:720}});
+pc.on('pageerror',e=>errors.push(e.message));
+await pc.route('**/*',localRoute);
+const waitLive=async fn=>{for(let i=0;i<200;i++){if(await pc.evaluate(fn))return;await pc.waitForTimeout(50)}throw Error('live page timeout '+fn)};
+for(const edition of ['','mobile/']){
+ await pc.goto(base+edition);await waitLive(()=>typeof loaded!=='undefined'&&loaded);
+ assert.equal(await pc.evaluate(()=>!!thumbPad),!!edition);
+ if(await pc.evaluate(()=>awaitingStart))await pc.keyboard.press('Enter');
+ await pc.keyboard.press('Escape');await waitLive(()=>scene==='title'&&!webMedia.hold());
+}
+await pc.close();assert.deepEqual(errors,[]);
+console.log('PASS auto and explicit editions, shared progress/SP/levels, PC hold and release, forced mobile stick');
+
 
 failing=true;await p.reload();await wait('!document.querySelector("#refreshPage").hidden');console.log('PASS load error UI');
 }finally{await b.close()}

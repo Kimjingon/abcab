@@ -1,11 +1,13 @@
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
-const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
-// [centre x, centre y, touch width, touch height]. Keep each thumb's targets separate.
+const controlEdition=globalThis.document?.documentElement?.dataset?.controls||'auto';
+const thumbPad=controlEdition==='mobile'||controlEdition==='auto'&&globalThis.navigator?.maxTouchPoints>0;
+// Shared geometry for the canvas and the clipped DOM targets. Four adjacent
+// diamonds tile one large diamond. They meet at the same centre, without gutters.
+const padX=1080,padY=519,padR=94,diamond=(dx,dy)=>[padX+dx*padR,padY+dy*padR,2*padR,2*padR];
 const thumbGrid={
- left:[80,618,160,100],right:[256,618,160,100],
- dash:[1086,434,128,92],jump:[972,526,128,92],
- hit:[1200,526,128,92],hook:[1086,618,128,92]
+ left:[164,551,298,298],
+ jump:diamond(-1,0),dash:diamond(0,-1),hook:diamond(0,1),hit:diamond(1,0)
 };
 const hintCenter=thumbPad?608:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;

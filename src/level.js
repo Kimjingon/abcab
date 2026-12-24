@@ -50,6 +50,13 @@ function linkTarget(){
  return links.find(l=>Math.abs(h.x-l.start)<254*reachFactor()&&Math.abs(h.y-decks[l.from].y)<215*reachFactor()&&
  (h.ground?h.floor===l.from:(l.x-h.x)*l.dir>390)&&(signDir()||h.dir)===l.dir)
 }
+// Start below the current one-way surface only if there is a real landing
+// surface beneath these feet. No skipped collision ticks on the lower deck.
+function canDrop(h){
+ if(!field||!h.ground||h.link||h.grab||h.hurt||h.attack||h.dash||locked||restoreT||gateT)return false;
+ const list=underground?railDecks:decks,top=list[h.floor];
+ return !!top&&Math.abs(h.y-top.y)<1&&list.some(p=>p.y>h.y+3&&p.y-h.y<=400&&h.x>=p.x&&h.x<=p.x+p.w)
+}
 function fieldAction(k){
  let h=hero;
  if(underground&&rail.take&&takeAction(k))return;
@@ -81,6 +88,10 @@ function fieldAction(k){
  }
  if(h.attack)return;
  if(k==='jump'){
+  if(keys.stick?.y>=.65&&canDrop(h)){
+   h.ground=false;h.y+=2;h.vy=145;h.vx=0;h.buffer=h.coyote=h.land=h.releasePose=0;
+   h.kickGrace=0;return
+  }
   if(h.ground||h.coyote>0||h.airJump){
    if(!h.ground&&h.coyote<=0)h.airJump=false;
    if(h.dash)endDash();h.buffer=h.coyote=h.land=h.releasePose=0;h.ground=false;h.vy=-888;
