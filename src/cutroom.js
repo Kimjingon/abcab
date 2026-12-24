@@ -89,7 +89,7 @@ function takeTip(){
  if(!passed(2))return '거울 속 잔상은 안전해요';
  if(!r.bridge)return hero.link?'Z를 한 번 더 눌러 갈아타기':'조명 다리에서 별 두 개 연결';
  if(!passed(6))return '위아래 장비를 모두 정지';
- if(!passed(9))return '복층 녹화실    ·    높이 바꾸기';
+ if(!passed(9))return '방향 + Z  가까운 대상  /  Z  별 우선';
  if(!passed(13))return foes[10].hp?'위층 중계기를 먼저 파괴':'보호막 해제    ·    남은 장비 처리';
  if(!passed(19))return r.echo?(r.echo.t<2?'녹화 중    ·    경로를 유도':r.echo.t<3.1?'분홍 경로를 벗어나세요':'재생 중    ·    잔상 주의'):'다음 통로로 이동';
  return passed(20)?'오른쪽 편집실로 이동':({guard:'돌진형 접근',tell:'벽까지 돌진! 점프 준비',rush:'지금 점프!',exposed:'충돌! 지금 공격하세요'})[foes[19].state]
@@ -119,9 +119,9 @@ function takeHud(){
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#7973ae',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',h.grab?'놓기':at>=0?'별 타기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',at>=0||targetMob()||h.grab?mint:'#aaa5cf');
- key(1090,173,'X',r.boss&&h.link?'별 킥':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
- label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?'Shift   잡기 이탈':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',570,657,18,mint,850,'center');
- label(r.boss?'별은 횟수 제한 없음':'R   저장 지점으로',570,684,16,'#b8c6e6',750,'center');
+ key(1090,173,'X',h.link?.kick?'직선 킥':h.link?.armed?'킥 예약':fieldStarWindow(h)||h.link?.rt&&(!r.boss||['warn','play','return','copy','weak'].includes(b.state))?'별 킥':r.boss&&h.link?'대기':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
+ label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',570,657,18,mint,850,'center');
+ label(r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',570,684,16,'#b8c6e6',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#060b23ca');heavy('PAUSE',640,310,68,paper,'center');badge(640,394,'계속하기   ↵',gold,226)}
  if(screenMap){
   rect(0,0,1280,720,'#060921e8');tag('1장    /    03     리허설이 끝나지 않아');

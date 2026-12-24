@@ -14,14 +14,14 @@ function pilot3(n){
   if(b.state==='weak'&&n%9===0)tap('hit');
   return
  }
- if(h.link){if(!r.bridge&&h.link.i===0&&h.link.t>42&&!h.link.queued)tap('hook');return}
+ if(h.link){if(h.link.i!==0&&!h.link.kick&&!h.link.armed&&h.link.t>30)tap('hit');if(!r.bridge&&h.link.i===0&&h.link.t>42&&!h.link.queued)tap('hook');return}
  if(h.grab){
   if(levels.volley&&h.grab.requested<maxHits()&&n%10===0)tap('hit');
   if(h.grab.requested===maxHits()&&keys.hook)input('hook',false);
   return
  }
  if(keys.hook)input('hook',false);
- if(!r.bridge&&takeTarget()>=0){walk(0);tap('hook');return}
+ if(takeTarget()>=0){walk(0);tap('hook');return}
  const m=targetMob();
  if(m){walk(0);if(levels.volley)input('hook');else tap('hook');return}
  if(r.cp===2&&passed(19)&&foes[19].hp){

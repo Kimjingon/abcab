@@ -42,7 +42,7 @@ function spawnTake(restore){
  const r=rail,[x,id]=takeStarts[r.cp];
  reset();field=true;mode='play';restoreT=gateT=0;screenMap=false;fade=restore?.28:0;
  Object.assign(hero,{x,y:520,floor:id,buffer:0,coyote:0,link:null});resetFoes();locked=false;message=null;
- Object.assign(r,{boss:false,finish:0,radio:null,queue:[],trace:[],echo:null,recWait:1.3,checkpointFlash:0,escaped:false,firstStar:false});
+ Object.assign(r,{boss:false,finish:0,radio:null,queue:[],trace:[],echo:null,recWait:1.3,checkpointFlash:0,escaped:false,firstStar:false,lastStar:-1});
  foes=takeData.map(([kind,x,y,floor,full],id)=>({kind,x,y,baseY:y,floor,full,id,hp:r.mask&(1<<id)?0:full,room:false,armored:true,
  delay:1.19+id%3*.34,warn:0,angle:0,blink:0,state:'guard',timer:.78,dir:-1}));
  boss={x:10400,y:439,state:'idle',hp:90,full:90,phase:1,hit:0,t:0,trail:[],cut:-1};
@@ -81,12 +81,51 @@ function takeTarget(){
  }
  if(h.link)return h.link.i===0?1:-1;
  if(passed(2)&&h.x>=1980-465*reachFactor()&&h.x<3080)return r.firstStar&&h.x>=2350?1:0;
- if(targetMob()&&!signDir())return -1;
- return takeStars.findIndex(([x,y],i)=>i>=2&&h.x<x&&x-h.x<=380*reachFactor()&&h.y>395&&(!targetMob()||signDir()>0)&&h.x>=[0,0,3860,4950,6080,7240,8220][i])
+ return takeAim().star
+}
+// Use the same chest pivot and world-space units for BOTH kinds of target.
+// The route of the bridge and mandatory safe stars belong to takeTarget above.
+function takeDistance(x,y,d){
+ const dx=x-hero.x;
+ return Math.hypot(dx,y-(hero.y-54))+(d&&dx*d<0?4096:0)
+}
+function takeAim(){
+ const h=hero,r=rail,d=signDir(),mob=targetMob(d);
+ const star=takeStars.findIndex(([x,y],i)=>i>=2&&r.bridge&&passed([0,0,6,9,13,16,19][i])&&
+  h.x>=[0,0,3860,4950,6080,7240,8220][i]&&x-h.x<=510*reachFactor()&&h.x<=x+125&&
+  h.y>=y+45&&(r.lastStar!==i||h.y>395&&d!==0));
+ if(star<0)return {star:-1,mob};
+ const [sx,sy]=takeStars[star];
+ if(d&&mob&&takeDistance(mob.x,mob.y,d)<takeDistance(sx,sy,d))return {star:-1,mob};
+ return {star,mob:null}
+}
+function fieldKickTarget(h){
+ let best=null,score=Infinity;
+ for(const m of foes){
+  if(!available(m)||railProtected(m))continue;
+  const dx=m.x-h.x,dy=m.y+53-h.y,d=Math.hypot(dx,dy);
+  if(d>535||m.x<cam.x+18||m.x>cam.x+1262)continue;
+  const weight=d+(dx*(signDir()||1)<-32?145:0);
+  if(weight<score){best=m;score=weight}
+ }
+ return best
+}
+function takeThrust(h,l,m){
+ const dir=m?Math.sign(m.x-h.x)||1:signDir()||1;
+ const wall=rail.boss?boss.x:takeGates.find(([,n])=>!passed(n))?.[0]??9490;
+ const x=clamp(m?m.x-54*dir:h.x+265*dir,takeStarts[rail.cp][0]-120,wall-34);
+ const y=m?Math.min(520,m.y+53):h.y;
+ h.dir=dir;h.ground=false;h.vx=h.vy=h.land=h.coyote=h.cd=0;h.kickGrace=0;
+ h.link=Object.assign(l,{kick:true,t:0,ox:h.x,oy:h.y,dx:x-h.x,dy:y-h.y,dir,mark:m,
+  angle:Math.atan2(y-h.y,Math.abs(x-h.x))});
+ globalThis.starAudio?.cue('ride',.56)
+}
+function fieldStarWindow(h){
+ return !rail.boss&&!h.grab&&!h.link&&h.kickGrace>0&&!h.hurt&&!restoreT&&!h.attack&&!h.dash
 }
 function takeLink(i){
  const h=hero,flight=rail.boss?reelStars[i]:takeStars[i], [sx,sy,x=sx,y=sy+105]=flight;
- h.attack=null;resetFree(h);h.zQueue=[];h.vx=h.vy=h.dash=h.coyote=h.releasePose=0;h.ground=false;h.dir=Math.sign(x-h.x)||1;
+ h.kickGrace=0;h.attack=null;resetFree(h);h.zQueue=[];h.vx=h.vy=h.dash=h.coyote=h.releasePose=0;h.ground=false;h.dir=Math.sign(x-h.x)||1;
  h.link={rt:true,i,sx,sy,x,y,ox:h.x,oy:h.y,t:0,dir:h.dir};
  globalThis.starAudio?.cue('cable');globalThis.starAudio?.cue('ride',.6);logs.push('takeStar'+i)
 }
@@ -94,14 +133,29 @@ function takeAction(k){
  const h=hero,l=h.link,r=rail,b=boss;
  if(r.finish||r.escaped)return true;
  if(!l&&h.grab)return false;
+ if(!l&&k==='hit'&&fieldStarWindow(h)){
+  takeThrust(h,{rt:true},fieldKickTarget(h));return true
+ }
+ if(!l)h.kickGrace=0;
+ if(l?.kick)return true;
+ if(!r.boss&&l&&k==='hit'){
+  l.armed=true;if(l.i===0)l.queued=true;return true
+ }
+ if(r.boss&&!l&&b.queued&&b.state==='rec'&&k==='hit'){b.queuedKick=true;return true}
  if(k==='hook'){
-  if(l?.kick)return true;
-  if(l&&!l.hang){if(!r.boss&&l.i===0)l.queued=true;return true}
+  if(l&&!l.hang){
+   if(!r.boss&&l.i===0)l.queued=true;
+   if(r.boss&&b.state==='return'&&l.i!==b.back){takeLink(b.back);h.link.armed=l.armed}
+   return true
+  }
   if(r.boss&&b.state==='rec'&&b.t<=.26){b.queued=true;return true}
-  const i=takeTarget();if(i>=0){takeLink(i);return true}
+  const i=takeTarget();if(i>=0){takeLink(i);if(l?.armed)h.link.armed=true;return true}
  }
  if(r.boss&&l){
-  if(k==='hit'&&!l.kick){if(b.state==='weak')l.armed=true;else l.buffer=.28}
+  if(k==='hit'){
+   if(['warn','play','return','copy','weak'].includes(b.state))l.armed=true;
+   else l.buffer=.4
+  }
   if((k==='jump'||k==='dash')&&!l.kick){h.link=null;h.vy=30;return false}
   return true
  }
@@ -113,8 +167,18 @@ function takeRide(h){
   const t=Math.min(1,++l.t/26),f=t*(.58+.42*t);
   h.x=l.ox+l.dx*f;h.y=l.oy+l.dy*f;
   if(t>=1){
-   h.link=null;h.lance={x:b.x,y:b.y,dir:1,angle:l.angle,at:time,length:Math.hypot(l.dx,l.dy)};h.releasePose=.115;h.vy=85;h.vx=0;
-   if(b.state==='weak'){b.opened=true;takeHit(attackValue(38));globalThis.starAudio?.cue('star');hold=10*dt;shake=6}
+   const m=l.mark;
+   h.link=null;h.releasePose=.115;h.vy=85;h.vx=0;h.cd=0;
+   if(m&&(rail.boss?b.state==='weak':available(m)&&!railProtected(m))&&
+      Math.hypot(h.x+54*l.dir-m.x,h.y-53-m.y)<25){
+    h.lance={x:m.x,y:m.y,dir:l.dir,angle:l.angle,at:time,length:Math.hypot(l.dx,l.dy)};
+    if(rail.boss){b.opened=true;takeHit(attackValue(38))}
+    else{
+     h.floor=m.floor;h.zSeen|=1<<m.id;
+     breakMob(m,'star',1,true);combatLog.push(['starKick',m.id,m.hp])
+    }
+    globalThis.starAudio?.cue('star');hold=10*dt;shake=6
+   }
   }
   return
  }
@@ -126,16 +190,20 @@ function takeRide(h){
   globalThis.starAudio?.cue('latch');l.hang=true;l.t=0;
   if(!rail.boss&&l.i===0)rail.firstStar=true;
   if(!rail.boss&&l.i===1){rail.bridge=true;storeBari()}
+  if(!rail.boss)rail.lastStar=l.i
  }
  if(!rail.boss){
-  if(l.i===0&&l.queued){takeLink(1);return}
+  if(l.i===0&&l.queued){takeLink(1);h.link.armed=l.armed;return}
   if(l.i===0&&++l.t<135){h.y=l.y+4*sin(l.t/22);return}
+  if(l.i!==0){
+   if(l.armed){takeThrust(h,l,fieldKickTarget(h));return}
+   h.kickGrace=.42
+  }
   h.link=null;h.vx=70;h.vy=15;return
  }
  h.dir=1;h.y=l.y+3*sin(++l.t/24);
- if(b.state==='weak'&&(l.armed||l.buffer>0)&&b.t>=26*dt){
-  Object.assign(l,{kick:true,t:0,ox:h.x,oy:h.y,dx:b.x-54-h.x,dy:b.y+53-h.y});l.angle=Math.atan2(l.dy,l.dx)
- }
+ if(b.state==='weak'&&(l.armed||l.buffer>0))takeThrust(h,l,b)
+
 }
 function takeHit(d){
  const b=boss;if(!b.hp||b.state!=='weak')return;
@@ -158,14 +226,14 @@ function takeTouch(p){
 }
 function takeState(state,seconds){
  const b=boss;b.state=state;b.t=b.span=seconds;
- if(state==='rec'){b.caught=false;b.trail=[];b.opened=false;b.cut=-1;b.safe=0;b.second=b.ghost=null;b.queued=false;globalThis.starAudio?.cue('shutter')}
+ if(state==='rec'){b.caught=false;b.trail=[];b.opened=false;b.cut=-1;b.safe=0;b.second=b.ghost=null;b.queued=b.queuedKick=false;globalThis.starAudio?.cue('shutter')}
  if(state==='warn'){
   const clearance=([x,y])=>Math.min(...b.trail.map(p=>Math.hypot(x-p.x,y+105-p.y)));
   const scores=reelStars.map(clearance);
   b.safe=scores[0]>=scores[1]?0:1;
   if(hero.link?.i===b.safe)b.safe=1-b.safe;
   b.cut=b.phase===2?1-b.safe:-1;
-  globalThis.starAudio?.cue('alert');if(b.queued)takeLink(b.safe)
+  globalThis.starAudio?.cue('alert');if(b.queued){takeLink(b.safe);hero.link.armed=!!b.queuedKick}
  }
  if(state==='play'){globalThis.starAudio?.cue('sweep');if(hero.link?.i===b.cut)hero.link=null}
  if(state==='weak'&&b.caught){
@@ -186,6 +254,8 @@ function takeBossTick(){
  if(b.state==='weak'&&b.opened&&h.attack&&freeContact(h.attack)&&h.dir===1&&b.x-h.x<116&&Math.abs(h.y-53-b.y)<80){
   const a=h.attack;a.hit=true;freeImpact(h,a,b.x,b.y);takeHit(attackValue(freeDamage(a)));if(!b.hp)return
  }
+ // Honour a kick initiated during an open core, even on the last frame.
+ if(b.state==='weak'&&h.link&&(h.link.kick||h.link.armed)&&b.t<=dt)return;
  if((b.t-=dt)>1e-7)return;
  switch(b.state){
   case 'change':b.phase++;b.hp=90;
@@ -202,6 +272,7 @@ function takeBossTick(){
 }
 function stepTake(){
  const r=rail,h=hero,b=boss;
+ if(h.kickGrace>0)h.kickGrace=h.hurt?0:h.kickGrace-dt;
  if(h.dash&&--h.dash===0)endDash();
  fx=fx.filter(f=>(f.t+=dt*f.speed)*effectInfo[f.name].fps<effectInfo[f.name].frames);
  txt=txt.filter(q=>(q.life-=dt)>0);

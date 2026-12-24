@@ -1,0 +1,8 @@
+#boot{z-index:21;background:radial-gradient(ellipse at 50% 120%,#383680,#090d26 76%)}
+#boot.busy{background:#070a20df}
+#boot progress{margin:auto;width:min(66vw,280px);height:6px;appearance:none;overflow:hidden;border:0;border-radius:8px;background:#3c4163;accent-color:#8cf6e7}
+#boot progress::-webkit-progress-bar{background:#3c4163}
+#boot progress::-webkit-progress-value{background:linear-gradient(90deg,#908bff,#8cf6e7)}
+#boot button{position:static;margin:16px auto;display:block;color:#10162d;background:#ffe490;font:700 17px system-ui;width:158px;height:47px;border-radius:28px}
+#boot.preview{background:linear-gradient(transparent 55%,#090d26ed 92%);align-content:end;padding-bottom:7vh}
+#boot.preview b{display:none}

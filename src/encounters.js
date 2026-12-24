@@ -30,7 +30,7 @@ function targetMob(aim=signDir()){
   if(!available(m)||(underground&&railProtected(m))||(hero.zSeen&(1<<m.id)))continue;
   const dx=m.x-hero.x,dy=m.y-hero.y+54,dist=Math.hypot(dx,dy),sx=m.x-cam.x,sy=m.y-cam.y;
   if(dist>495*reachFactor()||sx<25||sx>1255||sy<92||sy>587)continue;
-  const weight=dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
+  const weight=underground&&rail.take&&aim?takeDistance(m.x,m.y,aim):dist+(dx*d<-26?(aim?1100:300):0)+Math.abs(dy)*.16;
   if(weight<score){best=m;score=weight}
  }
  return best
@@ -66,7 +66,7 @@ function releaseEnemy(){
 function breakMob(m,method,move=1,customFX=false){
  if(!m.hp)return;
  if(!customFX&&method!=='volley')strikeGlow(1,m.x,m.y,hero.dir,method==='rebound'?1.17:1,method!=='jab');
- const dmg=attackValue(method==='jab'?13:method==='kick'?23:method==='volley'?beats[move].damage:28);
+ const dmg=attackValue(method==='jab'?13:method==='kick'?23:method==='volley'?beats[move].damage:method==='star'?38:28);
  m.hp=Math.max(0,m.hp-dmg);
  if(m.hp){
   m.blink=.18;

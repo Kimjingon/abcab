@@ -4,17 +4,20 @@
 
 ## 실행
 
-[단독 HTML 내려받기](https://github.com/Kimjingon/abcab/raw/refs/heads/master/index.html) 후 Chrome이나 Safari에서 파일을 여세요. GitHub 코드 화면과 일부 모바일 파일 미리보기에서는 게임 스크립트가 실행되지 않습니다. 별도 서버가 필요 없고, 자동 재생이 막히면 탭 또는 Enter로 시작합니다.
+**[웹에서 바로 플레이](https://kimjingon.github.io/abcab/)** · [단독 HTML 내려받기](https://github.com/Kimjingon/abcab/raw/refs/heads/master/offline/Starline-Retake.html)
+
+웹에서는 첫 장면을 먼저 받고 이후 필요한 자료를 장면별로 불러옵니다. 내려받은 단독 HTML은 PC 브라우저에서 여세요. GitHub 코드 화면과 일부 모바일 파일 미리보기에서는 게임 스크립트가 실행되지 않습니다. 별도 서버가 필요 없고, 자동 재생이 막히면 탭 또는 Enter로 시작합니다.
 
 - 좌우 방향키 또는 A·D로 이동합니다. 같은 방향을 두 번 누르고 유지하면 달립니다.
 - Space로 점프하고 Shift로 대시합니다. Z로 적을 잡고 X로 공격합니다. 별빛 연타를 구매했다면 X를 여러 번 누르세요.
-- 3챕터 조명 다리에서는 Z를 두 번 눌러 별을 갈아탑니다. 복층 통로에서 별과 적이 겹치면 오른쪽을 누르면서 Z로 별을 타고 방향을 놓고 Z로 적을 잡습니다.
-- 리테이크가 길을 녹화하면 다른 높이의 별로 이동합니다. 마지막 릴에서는 회피한 자리도 복사합니다. 코어가 열릴 때 별에서 X를 누르고 착지 후 X를 이어 누르세요.
+- 3챕터 조명 다리에서는 Z를 두 번 눌러 별을 갈아탑니다. 일반 전투에서 ← 또는 →와 Z를 같이 누르면 해당 방향에 있는 별과 적 중 가까운 쪽을 잡습니다. 방향을 놓고 Z를 누르면 잡을 수 있는 별이 우선입니다.
+- 별을 타는 중 또는 도착 후 0.42초 안에 X를 누르면 직선 별 킥이 나갑니다. 조명 다리의 첫 별에서 X를 누르면 두 번째 별을 거쳐 공격합니다. 보호막은 뚫을 수 없습니다.
+- 리테이크가 길을 녹화하면 다른 높이의 별로 이동합니다. 마지막 릴에서는 회피한 자리도 복사합니다. 회피 중 별에서 X를 미리 누르면 코어가 열릴 때 발차기가 나갑니다. 마지막 릴은 두 번째 회피까지 성공해야 합니다.
 - Q로 지도, K로 스킬 상점, Esc로 홈 확인창을 엽니다. 저장은 로컬 브라우저에 남으며 파일 경로가 바뀌면 이전 진행을 읽지 못할 수 있습니다.
 
 ## 소스와 재빌드
 
-Node.js 22 이상에서 저장소 최상위 폴더를 기준으로 실행합니다. 게임 그림과 오디오는 HTML 안에 한 번만 보관하며 `unpack.cjs`가 원본 해시를 확인해 복원합니다. 이미 있는 로컬 리소스는 보존합니다.
+Node.js 22 이상에서 저장소 최상위 폴더를 기준으로 실행합니다. 원본 그림과 오디오는 offline/Starline-Retake.html에 보관하며 `unpack.cjs`가 원본 해시를 확인해 복원합니다. 이미 있는 로컬 리소스는 보존합니다.
 
 ```sh
 node unpack.cjs
@@ -26,7 +29,19 @@ node growth-test.cjs
 node verify2.cjs
 ```
 
-빌드 결과는 `src/Starline-Velocity.html`입니다. 첫 빌드는 `index.html`과 바이트 단위로 일치합니다. 로직 변경 후 재배포할 때는 새 HTML을 최상위에 복사합니다. 리소스를 변경할 경우 `src/assets.json`의 대상 파일과 SHA-256도 함께 갱신합니다.
+단독 실행본은 `src/Starline-Velocity.html`입니다. 소스를 수정한 경우 검수한 실행본을 `offline/Starline-Retake.html`에 복사합니다. 원본 리소스를 변경하면 `src/assets.json`의 대상 파일과 SHA-256도 갱신합니다.
+
+## 웹 버전과 배포
+
+저장소 루트에서 아래 명령을 실행합니다. 웹 빌드에는 sharp 0.35.6, 브라우저 검수에는 Playwright와 격리된 Chromium을 사용했습니다.
+
+```sh
+node unpack.cjs
+node web/build.cjs
+node web/test.cjs
+```
+
+빌드 시 원화의 크기와 알파 채널을 검사하고 WebP로 변환합니다. 음원은 원본 바이트를 사용합니다. 파일 이름의 해시는 내용이 바뀐 파일에만 새 주소를 부여합니다. 배포본은 루트의 `index.html`, `media/`, `.nojekyll`입니다. 소스 변경 후 빌드한 결과를 함께 master에 올리면 GitHub Pages가 루트에서 자동 게시합니다. Pages 자체는 게임 빌드를 실행하지 않습니다. 테스트는 가상 로컬 주소의 요청을 가로채 로컬 파일로 응답합니다. 브라우저 출력은 저장소 밖 `../web-qa/`에 둡니다.
 
 브라우저 검수는 로컬 Playwright와 Chromium을 준비하고 빌드 결과를 `src/solo/Starline-Velocity.html`에 복사한 뒤 src에서 `node retake-browser.cjs`와 `node intro-lock.cjs`를 실행합니다. `BROWSER_BIN`으로 Chromium 위치를 지정할 수 있습니다. 3챕터 영상 재현은 FFmpeg와 Python NumPy가 있는 환경에서 `node record3.cjs`, `python3 mix3.py` 순서입니다.
 

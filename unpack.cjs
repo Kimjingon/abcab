@@ -1,7 +1,7 @@
 // Restore the exact production assets without storing a second copy in Git.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.join(__dirname,'src');
-const src=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const src=fs.readFileSync(path.join(__dirname,'offline','Starline-Retake.html'),'utf8');
 const embedded={images:JSON.parse(src.match(/const images=(\{.*?\}),walkInfo=/)[1]),audio:JSON.parse(src.match(/const audioClips=(\{.*?\});/)[1])};
 const assets=require('./src/assets.json');
 let count=0;
