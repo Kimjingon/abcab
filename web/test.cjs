@@ -90,6 +90,8 @@ for(const name of ['left','right','dash','jump','hook','hit']){
  boxes[name]={x:box.x+box.width/2,y:box.y+box.height/2,id:name==='right'||name==='left'?1:2};
  assert(box.width>44&&box.height>44);
 }
+assert(Math.abs(boxes.hit.y-boxes.left.y-52*390/720)<1);
+assert.equal(boxes.left.y,boxes.right.y);
 assert(boxes.dash.x>422&&boxes.dash.x<boxes.jump.x);
 const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ids.map(k=>boxes[k])});
 const down=()=>fingers('touchStart','right'),up=()=>fingers('touchEnd');
@@ -111,6 +113,18 @@ await tap('Escape');await settle();await advanceTicks(10);assert(await q('!hero.
 console.log('PASS two thumbs: hold for 900ms, X, dash escape, second tap, jump-dash, menu release');
 
 assert.deepEqual(errors,[]);console.log('PASS reload, touch and direct chapter 03');
+const bridgeStart="rail.cp=0;rail.mask=3;rail.bridge=false;spawnTake(false);hero.x=1730;cam.x=1400;chapterRender()";
+await q(bridgeStart);
+await p.locator('#hook').tap();await advanceTicks(30);
+assert(await q("hero.link.i===0&&!hero.grab&&!keys.hook"));
+await p.locator('#hook').tap();await advanceTicks(47);
+assert(await q("hero.link.i===1&&!hero.grab&&!keys.hook"));await snap('second-star');
+await advanceTicks(77);assert(await q("rail.bridge&&hero.grabs===0&&!hero.link"));
+await q(bridgeStart);await p.locator('#hook').tap();await advanceTicks(20);await p.locator('#hit').tap();
+await advanceTicks(134);assert(await q("rail.bridge&&hero.link.kick&&hero.grabs===0"));
+await advanceTicks(26);assert(await q("hero.lance&&combatLog.some(a=>a[0]==='starKick')"));
+console.log("PASS two mobile Z taps for two stars; Z-X for transfer into impact");
+
 failing=true;await p.reload();await wait('!document.querySelector("#refreshPage").hidden');console.log('PASS load error UI');
 }finally{await b.close()}
 })().catch(e=>{console.error(e.stack.slice(0,670));process.exitCode=1})

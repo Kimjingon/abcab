@@ -132,8 +132,10 @@ function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,
 function key(x,width,key,label,id,col='#ffe98a'){
  if(thumbPad&&id in thumbX){
   const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
-  rect(cx-74,629,148,81,keys[id]||latched?'#384577':'#191f42',15);
-  if(id==='left'||id==='right'){font(key,cx,668,39,'#f2f5ff',800,'center');return}
+  const lift=thumbLift(id);
+  if(lift)rect(cx-76,627-lift,152,85,'#8997cf88',17);
+  rect(cx-74,629-lift,148,81,keys[id]||latched?'#384577':'#191f42',15);
+  if(id==='left'||id==='right'){font(key,cx,668-lift,39,'#f2f5ff',800,'center');return}
   if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
   font(key,cx,651,29,col,900,'center');
   font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return

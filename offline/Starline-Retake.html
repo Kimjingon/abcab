@@ -73,6 +73,7 @@ const images={"cards/p0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIw
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
 const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
+const thumbLift=id=>id==='left'||id==='right'?52:0;
 const thumbX={left:0,right:160,dash:640,jump:800,hook:960,hit:1120};
 const hintCenter=thumbPad?480:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
@@ -1428,8 +1429,10 @@ function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,
 function key(x,width,key,label,id,col='#ffe98a'){
  if(thumbPad&&id in thumbX){
   const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
-  rect(cx-74,629,148,81,keys[id]||latched?'#384577':'#191f42',15);
-  if(id==='left'||id==='right'){font(key,cx,668,39,'#f2f5ff',800,'center');return}
+  const lift=thumbLift(id);
+  if(lift)rect(cx-76,627-lift,152,85,'#8997cf88',17);
+  rect(cx-74,629-lift,148,81,keys[id]||latched?'#384577':'#191f42',15);
+  if(id==='left'||id==='right'){font(key,cx,668-lift,39,'#f2f5ff',800,'center');return}
   if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
   font(key,cx,651,29,col,900,'center');
   font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return
@@ -4556,7 +4559,7 @@ function tapGrab(stamp){
 for(const id of playButtons){
  const b=$(id);
  if(thumbPad){
-  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height='13.89%';
+  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height=100/7.2+'%';b.style.bottom=thumbLift(id)/7.2+'%';
   if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
  }
  let finger=null;

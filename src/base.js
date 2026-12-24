@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
 // Canvas and the transparent hit targets use the same 1280-wide control grid.
 const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
+const thumbLift=id=>id==='left'||id==='right'?52:0;
 const thumbX={left:0,right:160,dash:640,jump:800,hook:960,hit:1120};
 const hintCenter=thumbPad?480:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
