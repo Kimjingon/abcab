@@ -110,9 +110,9 @@ function pullStep(){
  const t=Math.min(1,g.t/g.travel),f=1-(1-t)**1.55;
  h.x=g.ox+(m.x-g.dir*39-g.ox)*f;h.y=g.oy+(m.y+35-g.oy)*f-31*sin(t*PI);
  if(t===1){
-  if(!g.latched){g.latched=true;globalThis.starAudio?.cue('latch');if(!g.release&&keys.hook)strikeGlow(0,m.x,m.y,g.dir)}
+  if(!g.latched){g.latched=true;globalThis.starAudio?.cue('latch');if(!g.release&&(keys.hook||g.touchHeld))strikeGlow(0,m.x,m.y,g.dir)}
   if(g.requested){volleyTick(h,g);return}
-  if(g.release||!keys.hook||g.t>=g.travel+.58)finishGrab()
+  if(g.release||!g.touchHeld&&(!keys.hook||g.t>=g.travel+.58))finishGrab()
  }
 }
 function fieldDamage(p){

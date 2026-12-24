@@ -246,7 +246,7 @@ function railHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',sky?'별 타기':r.boss?'잠김':g?'놓기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',sky||target||g?mint:'#999cba');
  key(1090,173,'X',sky?'별 킥':levels.volley?'연타 '+(g?.requested||h.attack?.stage||0)+'/'+maxHits():g?'타격':h.ground?'잽':'공중 킥','hit');
- label(hint,569,656,19,mint,850,'center');label(r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',569,685,16,'#bec9eb',750,'center');
+ label(g?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target&&!r.boss?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,mint,850,'center');label(g?.touchHeld?'대시로 잡기 이탈':r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',hintCenter,685,16,'#bec9eb',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#070a26ca');heavy('PAUSE',640,300,64,paper,'center');badge(640,389,'계속하기   ↵',gold,226)}
  if(screenMap)railMap()
 }

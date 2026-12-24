@@ -19,6 +19,7 @@ function detach(){
  let h=hero;if(!h.rope)return;h.rope=null;h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
 }
 function clearMovement(){
+ if(hero.grab)hero.grab.touchHeld=false;
  keys={};hero.runDir=hero.tapDir=0;hero.tapTime=-99;hero.pendingDash=0;hero.zQueue=[];
 }
 function stride(){const d=signDir();return d*speedFactor()*(d===hero.runDir?MOVE.run:MOVE.walk)}

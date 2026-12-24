@@ -71,6 +71,10 @@ const images={"cards/p0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIw
 }
 ,effectInfo={"crit-hit":{"id":"impacts/crit-hit","name":"Critical hit","fps":30,"loop":false,"frames":28,"frameSize":[216,136],"pivot":[84,106],"columns":5},"hit-spark":{"id":"impacts/hit-spark","name":"Hit spark","fps":30,"loop":false,"frames":16,"frameSize":[136,80],"pivot":[44,64],"columns":4},"heavy-landing":{"id":"impacts/heavy-landing","name":"Heavy landing","fps":30,"loop":false,"frames":49,"frameSize":[176,80],"pivot":[88,60],"columns":5,"act":{"windup":0.26,"recovery":0,"onBody":false,"targets":[],"hits":[{"t":0.005,"freeze":0.13,"shake":0.32,"amp":3,"push":1.2}],"poses":[{"t":-0.26,"how":"smooth","pose":{"turn":0.8,"y":-46,"crouch":-1,"lean":-1,"fx":-9,"fy":-42,"bx":10,"by":-42,"ffx":6,"ffy":-8,"fbx":-3,"fby":-3,"toeB":true,"ghost":1}},{"t":-0.01,"how":"in","pose":{"turn":0.8,"y":-6,"crouch":-1,"lean":-1,"fx":-9,"fy":-42,"bx":10,"by":-42,"ffx":6,"ffy":-8,"fbx":-3,"fby":-3,"toeB":true,"ghost":1}},{"t":0,"how":"snap","pose":{"y":0,"crouch":8,"lean":5,"fx":13,"fy":-8,"bx":-6,"by":-23,"ffx":11,"fbx":-10}},{"t":0.55,"how":"smooth","pose":{"y":0,"crouch":7,"lean":5,"fx":13,"fy":-8,"bx":-6,"by":-23,"ffx":11,"fbx":-10}},{"t":0.95,"how":"smooth","pose":{"y":0,"crouch":5,"lean":3,"fx":13,"fy":-15,"bx":-5,"by":-20,"ffx":11,"fbx":-10}},{"t":1.3,"how":"smooth","pose":{"crouch":3,"fx":11,"fy":-21,"bx":9,"by":-21,"ffx":7,"fbx":-7}},{"t":1.6,"how":"smooth","pose":{"crouch":3,"fx":11,"fy":-21,"bx":9,"by":-21,"ffx":7,"fbx":-7}}]}},"plasma-explosion":{"id":"explosions/plasma-explosion","name":"Plasma explosion","fps":30,"loop":false,"frames":52,"frameSize":[224,200],"pivot":[112,100],"columns":7},"zap-hit":{"id":"lightning/zap-hit","name":"Zap hit","fps":30,"loop":false,"frames":28,"frameSize":[144,112],"pivot":[76,56],"columns":5},"volley-flash":{"id":"impacts/crit-hit","name":"Critical hit","fps":30,"loop":false,"frames":28,"frameSize":[216,136],"pivot":[84,106],"columns":5},"volley-rise":{"id":"melee/uppercut","name":"Uppercut","fps":30,"loop":false,"frames":27,"frameSize":[132,128],"pivot":[48,110],"columns":6,"act":{"windup":0.42,"recovery":0.13,"onBody":false,"targets":[44],"hits":[{"t":0.076,"freeze":0.13,"shake":0.18,"amp":2,"push":-2.6}],"poses":[{"t":-0.42,"how":"smooth","pose":{"crouch":3,"fx":12,"fy":-25,"bx":9,"by":-27,"ffx":7,"fbx":-7,"lean":1}},{"t":-0.16,"how":"smooth","pose":{"crouch":7,"fx":8,"fy":-11,"bx":8,"by":-27,"ffx":10,"fbx":-9,"lean":3}},{"t":0,"how":"smooth","pose":{"crouch":8,"fx":8,"fy":-11,"bx":8,"by":-27,"ffx":10,"fbx":-9,"lean":3}},{"t":0.03,"how":"snap","pose":{"crouch":1,"fx":18,"fy":-27,"bx":-5,"by":-23,"ffx":9,"fbx":-7,"lean":4,"y":-4,"toeB":true,"ghost":1}},{"t":0.076,"how":"snap","pose":{"crouch":-1,"fx":12,"fy":-42,"bx":-6,"by":-21,"ffx":8,"fbx":-3,"lean":2,"x":1,"y":-11,"ffy":-8,"fby":-2,"toeB":true,"ghost":1}},{"t":0.3,"how":"smooth","pose":{"crouch":-1,"fx":12,"fy":-42,"bx":-6,"by":-21,"ffx":8,"fbx":-3,"lean":2,"x":1,"y":-13,"ffy":-8,"fby":-2,"toeB":true}},{"t":0.56,"how":"in","pose":{"crouch":2,"fx":13,"fy":-31,"bx":-6,"by":-21,"ffx":7,"fbx":-5,"lean":2,"x":1,"y":0,"ffy":-6,"fby":-5,"toeB":true}},{"t":0.6,"how":"snap","pose":{"crouch":7,"fx":12,"fy":-14,"bx":-6,"by":-16,"ffx":10,"fbx":-9,"lean":3,"y":0}},{"t":0.98,"how":"smooth","pose":{"crouch":3,"fx":12,"fy":-25,"bx":9,"by":-27,"ffx":7,"fbx":-7,"lean":1}}]}},"volley-wave":{"id":"explosions/plasma-explosion","name":"Plasma explosion","fps":30,"loop":false,"frames":52,"frameSize":[224,200],"pivot":[112,100],"columns":7}};
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),art={};
+// Canvas and the transparent hit targets use the same 1280-wide control grid.
+const thumbPad=typeof navigator!=='undefined'&&navigator.maxTouchPoints>0;
+const thumbX={left:0,right:160,dash:640,jump:800,hook:960,hit:1120};
+const hintCenter=thumbPad?480:569;
 const PI=Math.PI,cos=Math.cos,sin=Math.sin;
 function rect(x,y,w,h,col,r=0){c.fillStyle=col;if(!r)c.fillRect(x,y,w,h);else{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}}
 function circ(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
@@ -586,6 +590,7 @@ function detach(){
  let h=hero;if(!h.rope)return;h.rope=null;h.charge=1.14;h.vy=Math.max(h.vy,-260);h.vx=clamp(h.vx,-470,470);globalThis.starAudio?.cue('jump')
 }
 function clearMovement(){
+ if(hero.grab)hero.grab.touchHeld=false;
  keys={};hero.runDir=hero.tapDir=0;hero.tapTime=-99;hero.pendingDash=0;hero.zQueue=[];
 }
 function stride(){const d=signDir();return d*speedFactor()*(d===hero.runDir?MOVE.run:MOVE.walk)}
@@ -832,7 +837,7 @@ function fieldAction(k){
   }
   if(k==='hook')bufferZ();
   if(k==='hit'){
-   if(keys.hook&&!h.grab.release)orderHit(h.grab);
+   if((keys.hook||h.grab.touchHeld)&&!h.grab.release)orderHit(h.grab);
    else h.grab.freeBuffer=Math.min(maxHits(),(h.grab.freeBuffer||0)+1)
   }
   return
@@ -1070,9 +1075,9 @@ function pullStep(){
  const t=Math.min(1,g.t/g.travel),f=1-(1-t)**1.55;
  h.x=g.ox+(m.x-g.dir*39-g.ox)*f;h.y=g.oy+(m.y+35-g.oy)*f-31*sin(t*PI);
  if(t===1){
-  if(!g.latched){g.latched=true;globalThis.starAudio?.cue('latch');if(!g.release&&keys.hook)strikeGlow(0,m.x,m.y,g.dir)}
+  if(!g.latched){g.latched=true;globalThis.starAudio?.cue('latch');if(!g.release&&(keys.hook||g.touchHeld))strikeGlow(0,m.x,m.y,g.dir)}
   if(g.requested){volleyTick(h,g);return}
-  if(g.release||!keys.hook||g.t>=g.travel+.58)finishGrab()
+  if(g.release||!g.touchHeld&&(!keys.hook||g.t>=g.travel+.58))finishGrab()
  }
 }
 function fieldDamage(p){
@@ -1421,6 +1426,14 @@ function effects(){
 }
 function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,18,color,800,'center')}
 function key(x,width,key,label,id,col='#ffe98a'){
+ if(thumbPad&&id in thumbX){
+  const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
+  rect(cx-74,629,148,81,keys[id]||latched?'#384577':'#191f42',15);
+  if(id==='left'||id==='right'){font(key,cx,668,39,'#f2f5ff',800,'center');return}
+  if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
+  font(key,cx,651,29,col,900,'center');
+  font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return
+ }
  rect(x,640,width,60,keys[id]?'#383879':'#191f42',12);
  if(!label){font(key,x+width/2,668,32,'#edf2ff',700,'center');return}
  const wide=key.length>1;
@@ -1438,8 +1451,8 @@ function panel(){
  dashMeter();shopBadge();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z','별 연결','hook','#8bfce9');key(1090,173,'X',hero.rope||hero.charge>0?'별궤도 킥':levels.volley?'연타 '+(hero.attack?.stage||0)+'/'+maxHits():hero.ground?'잽':'공중 킥','hit');
  const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':'두 번째는 길게';
- font(hint,569,657,20,'#97fff1',800,'center');
- font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',569,685,16,'#c9d0f7',700,'center');
+ font(hint,hintCenter,657,20,'#97fff1',800,'center');
+ font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
  if(chain>0&&combo>1)heavy(combo+' HIT',45,138,42,'#ffea8d');
  if(noticeT>0)badge(640,136,notice,'#ffeb8b',172);
  if(mode==='ready'){
@@ -1657,7 +1670,7 @@ function fieldHud(){
  rect(0,620,1280,100,'#090d25');line(0,620,1280,620,'#767bb9',2);
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',catching?'놓기':link?'별 연결':'포착 '+(maxChain()-hero.grabs)+'/'+maxChain(),'hook',(link||target||catching)?'#81ffdf':'#a4afc6');key(1090,173,'X',levels.volley?'연타 '+(catching?.requested||hero.attack?.stage||0)+'/'+maxHits():catching?'타격':hero.ground?'잽':'공중 킥','hit');
- font(hint,569,656,19,'#91fff1',800,'center');font(catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',569,684,16,'#c9d0f7',700,'center');
+ font(catching?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,'#91fff1',800,'center');font(catching?.touchHeld?'이동 중에도 잡기 유지':catching?(catching.requested?'같은 적을 집중 공격':'Z만 놓으면 반동 킥'):hero.airJump?'공중 점프 가능':target||catching?'방향키로 다음 표적 선택':drill?'R  다시 연습':'R  체크포인트 복귀',hintCenter,684,16,'#c9d0f7',700,'center');
  if(mode==='ready'){
   c.save();c.shadowColor='#111033';c.shadowBlur=13;
   heavy('NIGHT DRIVE',640,196,56,'#fff7e3','center');c.restore();
@@ -2396,9 +2409,9 @@ function shopBadge(){
 }
 function dashMeter(){
  key(255,174,'SHIFT','대시 '+hero.stock,'dash',hero.stock?'#98faff':'#9099bd');
- const w=154/maxDash();
+ const w=(thumbPad?124:154)/maxDash();
  for(let j=0;j<maxDash();j++){
-  const x=265+j*w;rect(x,692,w-4,4,'#464d7d',2);
+  const x=(thumbPad?thumbX.dash+20:265)+j*w;rect(x,692,w-4,4,'#464d7d',2);
   const f=j<hero.stock?1:j===hero.stock?1-hero.dashCD/dashTicksToRefill():0;
   if(f)rect(x,692,(w-4)*f,4,mint,2)
  }
@@ -3009,7 +3022,7 @@ function railHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',sky?'별 타기':r.boss?'잠김':g?'놓기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',sky||target||g?mint:'#999cba');
  key(1090,173,'X',sky?'별 킥':levels.volley?'연타 '+(g?.requested||h.attack?.stage||0)+'/'+maxHits():g?'타격':h.ground?'잽':'공중 킥','hit');
- label(hint,569,656,19,mint,850,'center');label(r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',569,685,16,'#bec9eb',750,'center');
+ label(g?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':thumbPad&&target&&!r.boss?'Z 탭으로 잡기 유지':hint,hintCenter,656,19,mint,850,'center');label(g?.touchHeld?'대시로 잡기 이탈':r.finish?'연습실 입구':sky?'공중에서 X 한 번':r.boss?'빛날 때만 공격 가능':'R   저장 지점으로',hintCenter,685,16,'#bec9eb',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#070a26ca');heavy('PAUSE',640,300,64,paper,'center');badge(640,389,'계속하기   ↵',gold,226)}
  if(screenMap)railMap()
 }
@@ -4398,8 +4411,8 @@ function takeHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',h.grab?'놓기':at>=0?'별 타기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',at>=0||targetMob()||h.grab?mint:'#aaa5cf');
  key(1090,173,'X',h.link?.kick?'직선 킥':h.link?.armed?'킥 예약':fieldStarWindow(h)||h.link?.rt&&(!r.boss||['warn','play','return','copy','weak'].includes(b.state))?'별 킥':r.boss&&h.link?'대기':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
- label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',570,657,18,mint,850,'center');
- label(r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',570,684,16,'#b8c6e6',750,'center');
+ label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
+ label(h.grab?.touchHeld?'대시로 잡기 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#060b23ca');heavy('PAUSE',640,310,68,paper,'center');badge(640,394,'계속하기   ↵',gold,226)}
  if(screenMap){
   rect(0,0,1280,720,'#060921e8');tag('1장    /    03     리허설이 끝나지 않아');
@@ -4529,9 +4542,38 @@ $('shop').onclick=openShop;$('map').onclick=()=>drill?leaveDrill():mapToggle();$
 function resume(){snd();if(mode==='map'){mapToggle();return}if(mode==='lost'){reset();say('Z 연결 → X 킥',2)}mode='play';sync()}
 function pause(){if(mode==='play'){mode='pause';clearMovement();sync()}else if(mode==='pause')resume()}
 $('pause').onclick=()=>mode==='play'?askHome():resume();$('restart').onclick=resume;
+// Touch lock belongs to the current enemy only. It is not a held keyboard key.
+// Star travel, the Focus rope, keyboard and mouse retain their own input rules.
+function tapGrab(stamp){
+ if(mode!=='play'&&mode!=='ready'||introLocked()||hero.garageTicks||keys.hook)return;
+ const g=hero.grab;
+ if(g?.touchHeld){g.touchHeld=false;releaseEnemy();return}
+ if(g)return;
+ input('hook',true,stamp);
+ if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
+ else input('hook',false)
+}
 for(const id of playButtons){
- const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(scene==='practice'){practiceKey(id,true);return}snd();input(id,true,e.timeStamp/1000)};
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(scene==='practice')practiceKey(id,false);else if(scene==='game'&&keys[id])input(id,false)}
+ const b=$(id);
+ if(thumbPad){
+  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height='13.89%';
+  if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
+ }
+ let finger=null;
+ b.onpointerdown=e=>{
+  e.preventDefault();if(finger!==null)return;
+  finger=e.pointerId;b.setPointerCapture(finger);
+  if(scene==='practice'){practiceKey(id,true);return}
+  snd();
+  if(id==='hook'&&e.pointerType==='touch'&&field){tapGrab(e.timeStamp/1000);return}
+  input(id,true,e.timeStamp/1000)
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  if(finger!==e.pointerId)return;
+  finger=null;
+  if(scene==='practice')practiceKey(id,false);
+  else if(scene==='game'&&keys[id])input(id,false)
+ }
 }
 function skip(){
  const target=lines.findIndex((line,i)=>i>lineNo&&line[3]);

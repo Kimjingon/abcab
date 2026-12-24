@@ -24,10 +24,10 @@ await p.addInitScript(()=>{window.requestAnimationFrame=f=>{window.frame=f;retur
 const q=s=>p.evaluate(s),tap=k=>p.keyboard.press(k),wait=async s=>{for(let n=0;n<350;n++){if(await q(s))return;await p.waitForTimeout(25)}throw Error("timeout "+s)};
 const settle=async()=>{await wait('loaded&&!webMedia.hold()');await q('chapterRender();starAudio.tick()')};
 const snap=async n=>{await settle();await p.screenshot({path:saved+n+'.jpg',quality:88})};
-await p.goto(base);await wait('window.frame&&loaded');await q('window.frame(0);window.frame(20)');
+await p.goto(base);await wait('window.frame&&loaded');
 console.log('START',calls.length,calls.reduce((n,a)=>n+a[1],0),calls.map(a=>a[0].split('.')[0]).join(' '));
 assert(!calls.some(a=>/retake|academy|bari|chase/.test(a[0])));
-if(await q('awaitingStart'))await tap('Enter');
+await q('window.frame(0);window.frame(20)');if(await q('awaitingStart'))await tap('Enter');
 await snap('opening');await tap('Escape');assert(await q('webMedia.hold()'));await tap('Enter');assert.equal(await q('scene'),'title');
 await snap('title');console.log('Home ready, before gameplay',calls.reduce((n,a)=>n+a[1],0));
 assert(!calls.some(a=>/retakeVO|bariVO|chase|sprint/.test(a[0])));
@@ -82,6 +82,34 @@ await p.locator('#hit').tap();await q('for(let i=0;i<94;i++)chapterTick()');asse
 await q('for(let i=0;i<11;i++)chapterTick()');
 assert.equal(await q("combatLog.filter(a=>a[0]==='starKick').length"),1);await snap('impact');
 console.log('PASS keyboard direction and touch Z-X field impact');
+// Real multi-touch pointer capture. The left thumb stays down while the right
+// thumb alternates between Z, X, jump and dash. No simultaneous third contact.
+const cdp=await p.context().newCDPSession(p),boxes={};
+for(const name of ['left','right','dash','jump','hook','hit']){
+ const box=await p.locator('#'+name).boundingBox();
+ boxes[name]={x:box.x+box.width/2,y:box.y+box.height/2,id:name==='right'||name==='left'?1:2};
+ assert(box.width>44&&box.height>44);
+}
+assert(boxes.dash.x>422&&boxes.dash.x<boxes.jump.x);
+const fingers=(type,...ids)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:ids.map(k=>boxes[k])});
+const down=()=>fingers('touchStart','right'),up=()=>fingers('touchEnd');
+const other=async id=>{await fingers('touchStart','right',id);await fingers('touchEnd',id)};
+const advanceTicks=n=>q('for(let i=0;i<'+n+';i++)chapterTick()');
+await q(cp);await down();await other('hook');await advanceTicks(108);
+assert(await q('keys.right&&!keys.hook&&hero.grab?.touchHeld&&hero.grab.latched&&hero.grab.m.id===6'));
+await snap('hold');await other('hit');await advanceTicks(22);
+assert(await q("combatLog.some(row=>row[0]==='strike'&&row[1]===6)&&keys.right"));
+await other('dash');assert(await q('hero.dash&&!hero.grab&&keys.right'));await up();
+assert(await q('!keys.right&&!keys.dash&&!keys.hit&&!keys.hook'));
+await q(cp);await down();await other('hook');await advanceTicks(36);
+await other('hook');assert(await q('!hero.grab&&keys.right&&!keys.hook'));await up();
+await q(cp);await down();await other('jump');await advanceTicks(8);assert(await q('hero.vy<0&&keys.right'));
+await other('dash');assert(await q('hero.dash>0&&hero.dashDir===1&&keys.right'));await up();
+await q(cp);await down();await other('hook');await advanceTicks(32);await up();
+await p.locator('#pause').tap();assert(await q('exitBox.open&&!hero.grab?.touchHeld'));
+await tap('Escape');await settle();await advanceTicks(10);assert(await q('!hero.grab&&!keys.hook'));
+console.log('PASS two thumbs: hold for 900ms, X, dash escape, second tap, jump-dash, menu release');
+
 assert.deepEqual(errors,[]);console.log('PASS reload, touch and direct chapter 03');
 failing=true;await p.reload();await wait('!document.querySelector("#refreshPage").hidden');console.log('PASS load error UI');
 }finally{await b.close()}

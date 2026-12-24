@@ -130,6 +130,14 @@ function effects(){
 }
 function badge(x,y,t,color,w){rect(x-w/2,y-18,w,36,'#0a0f32ea',18);font(t,x,y+1,18,color,800,'center')}
 function key(x,width,key,label,id,col='#ffe98a'){
+ if(thumbPad&&id in thumbX){
+  const cx=thumbX[id]+80,latched=id==='hook'&&hero.grab?.touchHeld;
+  rect(cx-74,629,148,81,keys[id]||latched?'#384577':'#191f42',15);
+  if(id==='left'||id==='right'){font(key,cx,668,39,'#f2f5ff',800,'center');return}
+  if(id==='dash'||id==='jump'){font(label,cx,668,25,col,900,'center');return}
+  font(key,cx,651,29,col,900,'center');
+  font(latched?'탭해 놓기':label,cx,688,19,'#ffffff',800,'center');return
+ }
  rect(x,640,width,60,keys[id]?'#383879':'#191f42',12);
  if(!label){font(key,x+width/2,668,32,'#edf2ff',700,'center');return}
  const wide=key.length>1;
@@ -147,8 +155,8 @@ function panel(){
  dashMeter();shopBadge();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z','별 연결','hook','#8bfce9');key(1090,173,'X',hero.rope||hero.charge>0?'별궤도 킥':levels.volley?'연타 '+(hero.attack?.stage||0)+'/'+maxHits():hero.ground?'잽':'공중 킥','hit');
  const hint=hero.dash?'대시':hero.rope||hero.charge>0?'X로 별궤도 킥!':hero.runDir?'달리기':signDir()?'걷기':'두 번째는 길게';
- font(hint,569,657,20,'#97fff1',800,'center');
- font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',569,685,16,'#c9d0f7',700,'center');
+ font(hint,hintCenter,657,20,'#97fff1',800,'center');
+ font(hero.rope||hero.charge>0?'별의 힘 충전 완료':hero.runDir?'Z로 별 연결  ·  X로 공격':'← ←  /  → →    달리기',hintCenter,685,16,'#c9d0f7',700,'center');
  if(chain>0&&combo>1)heavy(combo+' HIT',45,138,42,'#ffea8d');
  if(noticeT>0)badge(640,136,notice,'#ffeb8b',172);
  if(mode==='ready'){

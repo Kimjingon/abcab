@@ -28,9 +28,38 @@ $('shop').onclick=openShop;$('map').onclick=()=>drill?leaveDrill():mapToggle();$
 function resume(){snd();if(mode==='map'){mapToggle();return}if(mode==='lost'){reset();say('Z 연결 → X 킥',2)}mode='play';sync()}
 function pause(){if(mode==='play'){mode='pause';clearMovement();sync()}else if(mode==='pause')resume()}
 $('pause').onclick=()=>mode==='play'?askHome():resume();$('restart').onclick=resume;
+// Touch lock belongs to the current enemy only. It is not a held keyboard key.
+// Star travel, the Focus rope, keyboard and mouse retain their own input rules.
+function tapGrab(stamp){
+ if(mode!=='play'&&mode!=='ready'||introLocked()||hero.garageTicks||keys.hook)return;
+ const g=hero.grab;
+ if(g?.touchHeld){g.touchHeld=false;releaseEnemy();return}
+ if(g)return;
+ input('hook',true,stamp);
+ if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
+ else input('hook',false)
+}
 for(const id of playButtons){
- const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(scene==='practice'){practiceKey(id,true);return}snd();input(id,true,e.timeStamp/1000)};
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(scene==='practice')practiceKey(id,false);else if(scene==='game'&&keys[id])input(id,false)}
+ const b=$(id);
+ if(thumbPad){
+  b.style.left=thumbX[id]/12.8+'%';b.style.width='12.5%';b.style.height='13.89%';
+  if(id==='hook')b.setAttribute('aria-label','Z 별 타기 또는 적 잡기. 다시 탭하면 놓기')
+ }
+ let finger=null;
+ b.onpointerdown=e=>{
+  e.preventDefault();if(finger!==null)return;
+  finger=e.pointerId;b.setPointerCapture(finger);
+  if(scene==='practice'){practiceKey(id,true);return}
+  snd();
+  if(id==='hook'&&e.pointerType==='touch'&&field){tapGrab(e.timeStamp/1000);return}
+  input(id,true,e.timeStamp/1000)
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  if(finger!==e.pointerId)return;
+  finger=null;
+  if(scene==='practice')practiceKey(id,false);
+  else if(scene==='game'&&keys[id])input(id,false)
+ }
 }
 function skip(){
  const target=lines.findIndex((line,i)=>i>lineNo&&line[3]);

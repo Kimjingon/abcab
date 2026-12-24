@@ -64,7 +64,7 @@ function fieldAction(k){
   }
   if(k==='hook')bufferZ();
   if(k==='hit'){
-   if(keys.hook&&!h.grab.release)orderHit(h.grab);
+   if((keys.hook||h.grab.touchHeld)&&!h.grab.release)orderHit(h.grab);
    else h.grab.freeBuffer=Math.min(maxHits(),(h.grab.freeBuffer||0)+1)
   }
   return
