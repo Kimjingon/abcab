@@ -28,8 +28,8 @@ $('shop').onclick=openShop;$('map').onclick=()=>drill?leaveDrill():mapToggle();$
 function resume(){snd();if(mode==='map'){mapToggle();return}if(mode==='lost'){reset();say('Z 연결 → X 킥',2)}mode='play';sync()}
 function pause(){if(mode==='play'){mode='pause';clearMovement();sync()}else if(mode==='pause')resume()}
 $('pause').onclick=()=>mode==='play'?askHome():resume();$('restart').onclick=resume;
-// A thumb tap owns only the connection it actually made. Timed star rides
-// consume a normal press/release pair and still accept the next transfer.
+// Keep touch ownership local to the target. Never latch a keyboard key
+// or take ownership of the bosses' timed rides.
 function tapGrab(stamp){
  if(mode!=='play'&&mode!=='ready'||introLocked()||hero.garageTicks||keys.hook)return;
  if(!field){
@@ -40,12 +40,17 @@ function tapGrab(stamp){
   keys.hook=false;
   return
  }
+ const l=hero.link;
+ if(l?.touchHeld&&l.hang&&l.i!==0){dropTakeStar(hero);return}
  const g=hero.grab;
  if(g?.touchHeld){g.touchHeld=false;releaseEnemy();return}
  if(g)return;
  input('hook',true,stamp);
  if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
- else input('hook',false)
+ else{
+  if(hero.link?.rt&&!rail.boss&&!hero.link.kick)hero.link.touchHeld=true;
+  input('hook',false)
+ }
 }
 // One captured finger can slide through neutral and reverse. Up and down
 // NEVER synthesize a jump. A second touch is always free to use the action pad.

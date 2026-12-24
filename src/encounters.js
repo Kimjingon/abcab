@@ -117,7 +117,12 @@ function pullStep(){
 }
 function fieldDamage(p){
  const h=hero;
- if(h.ifr>0||h.dash||h.link||restoreT||gateT)return;
+ if(h.ifr>0||h.dash||restoreT||gateT)return;
+ // Transit stays protected. A stationary mobile hold cannot grant immunity.
+ if(h.link){
+  if(!h.link.touchHeld||!h.link.hang)return;
+  h.link=null;h.vy=80
+ }
  if(h.grab){
   if(!underground||!h.grab.latched)return;
   breakHold(h,'interrupted')

@@ -163,7 +163,7 @@ function key(x,width,key,label,id,col='#ffe98a'){
  if(thumbPad){
   if(id==='left'){drawStick();return}
   if(id==='right')return;
-  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&(hero.grab?.touchHeld||hero.touchRope),pressed=keys[id]||latched;
+  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&(hero.grab?.touchHeld||hero.touchRope||hero.link?.touchHeld&&hero.link.hang&&hero.link.i!==0),pressed=keys[id]||latched;
   const color={hook:'#76f4e6',hit:'#ffe48b',jump:'#e6dbff',dash:'#99e3ff'}[id];
   c.save();c.translate(cx,cy);c.lineJoin='round';
   const fill=pressed?['#336276ee','#172f51ed']:

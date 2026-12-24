@@ -35,6 +35,7 @@ function detach(){
 function clearMovement(){
  if(hero.grab)hero.grab.touchHeld=false;
  if(hero.touchRope)clearRope(hero);
+ if(hero.link?.touchHeld)hero.link.touchHeld=false;
  keys={};hero.runDir=hero.tapDir=0;hero.tapTime=-99;hero.pendingDash=0;hero.zQueue=[];
 }
 function stride(){const d=signDir();return d*speedFactor()*(d===hero.runDir?MOVE.run:MOVE.walk)}

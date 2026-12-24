@@ -138,7 +138,8 @@ await fingers('touchMove','west');await p.waitForTimeout(50);assert.equal(await 
 await fingers('touchMove','north');await p.waitForTimeout(50);await advanceTicks(8);
 assert(await q('!signDir()&&hero.ground&&hero.y===520&&takeTarget()===2'));
 await snap('pad-aim');await other('hook','north');assert(await q('hero.link.i===2&&!hero.grab'));await up();
-await advanceTicks(80);assert(await q('hero.floor===4&&hero.ground&&hero.y===360'));
+await advanceTicks(80);assert(await q('hero.link?.hang&&hero.link.touchHeld'));
+await p.locator('#hook').tap();await advanceTicks(12);assert(await q('hero.floor===4&&hero.ground&&hero.y===360'));
 await down('south');await advanceTicks(2);assert(await q('hero.ground&&canDrop(hero)&&targetMob().id===6'));
 await snap('pad-down');await other('jump','south');assert(await q('!hero.ground&&hero.vy>0'));await up();
 await advanceTicks(48);assert(await q('hero.ground&&hero.floor===2&&hero.y===520'));
@@ -146,6 +147,7 @@ await q(cp);await down('south');await other('jump','south');assert(await q('hero
 await q(cp);await down('ne');assert(await q('hero.ground&&!keys.jump&&takeTarget()===-1&&targetMob().id===6'));await up();
 await q(cp);await down('west');await other('hook','west');assert(await q('!hero.link&&!hero.grab'));await up();
 await q(cp);await down('north');await other('hook','north');await up();await advanceTicks(82);
+await p.locator('#hook').tap();await advanceTicks(12);
 await down('south');await other('hook','south');assert.equal(await q('hero.grab.m.id'),6);await up();
 await q(cp);await down();await fingers('touchCancel');assert(await q('!signDir()&&!keys.stick'));
 console.log('PASS neutral, reversal, up aims without jump, diagonal nearest, down-Z, single-floor drop, solid ground, cancel');
@@ -164,6 +166,63 @@ await p.locator('#pause').tap();assert(await q('exitBox.open&&!hero.grab?.touchH
 await tap('Escape');await settle();await advanceTicks(10);assert(await q('!hero.grab&&!keys.hook'));
 console.log('PASS two thumbs: hold for 900ms, X, dash escape, second tap, jump-dash, menu release');
 
+// Touch Z on an ordinary star must keep the wire after the flight.
+await q(cp);await down('north');await other('hook','north');await up();
+await advanceTicks(77);assert(await q("hero.link?.hang&&hero.link.i===2&&!hero.ground&&!keys.hook"));
+await advanceTicks(90);assert(await q("hero.link?.hang&&!hero.grab&&hero.grabs===0"));
+await snap('field-star-held');
+await p.locator('#hit').tap();await advanceTicks(25);
+assert(await q("hero.link?.kick&&!combatLog.some(e=>e[0]==='starKick')"));
+await advanceTicks(1);assert(await q("!hero.link&&combatLog.filter(e=>e[0]==='starKick').length===1"));
+await q(cp);await p.locator('#hook').tap();await advanceTicks(96);
+await p.locator('#hook').tap();assert(await q("!hero.link&&fieldStarWindow(hero)&&!hero.grab"));
+await advanceTicks(34);await p.locator('#hit').tap();assert(await q("hero.link?.kick"));
+await advanceTicks(26);assert(await q("hero.lance&&!hero.link"));
+console.log('PASS field star hold, manual release, grace and one kick');
+// A mobile hold belongs to the target, not to an individual X animation.
+const loadout=await q('levels.volley');
+for(const level of [0,1,2,3]){
+ await q(cp+';levels.volley='+level);await down('right');await other('hook');await up();
+ await advanceTicks(35);await p.locator('#hit').tap();await advanceTicks(90);
+ assert(await q("hero.grab?.touchHeld&&hero.grab.m.id===6&&hero.grab.latched&&!keys.hook"));
+ assert.equal(await q("combatLog.filter(e=>e[0]==='strike').length"),1);
+ if(level===1)await snap('field-mob-held');
+ const hp=await q('foes[6].hp');
+ await p.locator('#hook').tap();await advanceTicks(1);
+ assert(await q("!hero.grab&&!keys.hook"));assert.equal(await q("foes[6].hp"),hp);
+}
+await q(cp+';levels.volley='+loadout);
+console.log('PASS mobile hold after single X and no extra release damage');
+// Holding the star is not invulnerability. Inputs that cannot execute do not release it.
+for(const action of ['jump','dash','empty','pause','damage']){
+ await q(cp);await p.locator('#hook').tap();await advanceTicks(90);
+ assert(await q('hero.link?.hang&&hero.link.touchHeld'));
+ if(action==='damage'){
+  await advanceTicks(220);
+  assert(await q("!hero.link&&hero.hp<maxHealth()&&combatLog.some(e=>e[0]==='hurt')"));
+ }else if(action==='pause'){
+  await p.locator('#pause').tap();await tap('Escape');await settle();await advanceTicks(10);
+  assert(await q('!hero.link&&!keys.hook'));
+ }else if(action==='empty'){
+  await q('hero.stock=0');await p.locator('#dash').tap();
+  assert(await q('hero.link?.touchHeld&&!hero.dash'));
+ }else{
+  await p.locator('#'+action).tap();await advanceTicks(2);
+  assert(await q('!hero.link&&(hero.dash||hero.vy<0)'));
+ }
+}
+await q(cp);await down();await other('hook');await up();await advanceTicks(36);
+await p.locator('#hit').tap();await advanceTicks(165);
+assert(await q("!hero.grab&&combatLog.some(e=>e[0]==='interrupted')&&hero.hp<maxHealth()"));
+await q(cp+';levels.volley=1');await down();await other('hook');await up();await advanceTicks(32);
+for(let i=0;i<4;i++)await p.locator('#hit').tap();
+await advanceTicks(118);
+assert.deepEqual(await q("combatLog.filter(e=>e[0]==='strike').map(e=>e[2])"),[1,2,3]);
+assert(await q('hero.grab?.touchHeld&&hero.grab.m.hp>0'));
+await p.locator('#hook').tap();await advanceTicks(2);assert(await q('!hero.grab&&foes[6].hp===8'));
+await q(cp+';levels.volley='+loadout);
+console.log('PASS star exits, failed dash, incoming fire and three-hit cap');
+
 assert.deepEqual(errors,[]);console.log('PASS reload, touch and direct chapter 03');
 const bridgeStart="rail.cp=0;rail.mask=3;rail.bridge=false;spawnTake(false);hero.x=1730;cam.x=1400;chapterRender()";
 await q(bridgeStart);
@@ -171,7 +230,14 @@ await p.locator('#hook').tap();await advanceTicks(30);
 assert(await q("hero.link.i===0&&!hero.grab&&!keys.hook"));
 await p.locator('#hook').tap();await advanceTicks(47);
 assert(await q("hero.link.i===1&&!hero.grab&&!keys.hook"));await snap('second-star');
-await advanceTicks(77);assert(await q("rail.bridge&&hero.grabs===0&&!hero.link"));
+await advanceTicks(77);assert(await q("rail.bridge&&hero.grabs===0&&hero.link?.touchHeld&&hero.link.hang"));
+await p.locator('#hook').tap();assert(await q("!hero.link&&fieldStarWindow(hero)"));
+await q(bridgeStart);await p.locator('#hook').tap();await advanceTicks(230);
+assert(await q('hero.link?.i===0&&hero.link.hang&&hero.link.touchHeld'));
+await p.locator('#hook').tap();await advanceTicks(85);
+assert(await q('hero.link?.i===1&&hero.link.hang&&hero.link.touchHeld&&rail.bridge'));
+await p.locator('#hit').tap();await advanceTicks(26);
+assert(await q("hero.lance&&combatLog.filter(e=>e[0]==='starKick').length===1"));
 await q(bridgeStart);await p.locator('#hook').tap();await advanceTicks(20);await p.locator('#hit').tap();
 await advanceTicks(134);assert(await q("rail.bridge&&hero.link.kick&&hero.grabs===0"));
 await advanceTicks(26);assert(await q("hero.lance&&combatLog.some(a=>a[0]==='starKick')"));
@@ -267,7 +333,9 @@ for(const edition of ['pc','mobile']){
  if(edition==='pc'){
   await p.keyboard.down('ArrowRight');assert.equal(await q('hero.runDir'),0);await p.keyboard.up('ArrowRight');
   await p.keyboard.down('ArrowRight');assert.equal(await q('hero.runDir'),1);await p.keyboard.up('ArrowRight');
-  await q(cp);console.log('PASS PC keyboard walk and double tap run');
+  await q(cp);await tap('z');await advanceTicks(80);
+  assert(await q("!hero.link&&hero.ground&&hero.floor===4&&fieldStarWindow(hero)"));
+  await q(cp);console.log('PASS PC keyboard walk, double tap run and automatic star landing');
   await p.keyboard.down('ArrowRight');await p.keyboard.down('z');await advanceTicks(30);
   assert(await q('hero.grab?.latched&&!hero.grab.touchHeld&&keys.hook'));
   await snap('desktop');await p.keyboard.up('z');await p.keyboard.up('ArrowRight');
@@ -278,7 +346,9 @@ for(const edition of ['pc','mobile']){
   await zTap();assert(await q('!hero.rope&&!hero.touchRope'))
  }else{
   await down('north');await snap('mobile-joystick');await other('hook','north');
-  assert(await q('hero.link?.i===2&&!hero.grab'));await up();
+  assert(await q('hero.link?.i===2&&!hero.grab'));await up();await advanceTicks(137);
+  assert(await q('hero.link?.touchHeld&&hero.link.hang'));await p.locator('#hook').tap();
+  assert(await q('!hero.link&&!keys.hook'));
   await focusReady();await zTap();await advanceTicks(135);
   assert(await q('hero.touchRope&&hero.rope===anchors[0]&&!keys.hook'));
   await zTap();assert(await q('!hero.touchRope&&!hero.rope'));

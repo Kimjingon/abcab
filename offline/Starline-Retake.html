@@ -260,11 +260,23 @@ const beats=[null,
 ];
 const beatWindow=.40;
 const maxHits=()=>[1,3,4,5][levels.volley];
+// An expired combo ends the attack sequence, not the Chapter 3 thumb hold.
+// A new X after recovery starts from beat one and still obeys the shop cap.
+function holdBetweenHits(g){
+ return g.touchHeld&&underground&&rail.take&&!rail.boss&&!g.release&&g.m.hp>0
+}
 function orderHit(g){
+ if(holdBetweenHits(g)&&g.stage&&g.requested===g.stage&&g.clock>=beats[g.stage].duration+beatWindow){
+  g.requested=g.stage=0;g.clock=0
+ }
  if(g.m.hp&&g.requested<maxHits())g.requested++
 }
 function volleyTick(h,g){
  if(g.stage===0||g.clock>=beats[g.stage].duration){
+  if(holdBetweenHits(g)&&g.stage&&g.requested===g.stage&&!h.zQueue.length){
+   g.clock=Math.min(g.clock+dt,beats[g.stage].duration+beatWindow);
+   return
+  }
   if(!g.m.hp||g.stage>=maxHits()||h.zQueue.length||g.stage&&g.requested===g.stage&&(g.release||g.clock>=beats[g.stage].duration+beatWindow)){
    if(g.stage){finishGrab();return}
   }
@@ -613,6 +625,7 @@ function detach(){
 function clearMovement(){
  if(hero.grab)hero.grab.touchHeld=false;
  if(hero.touchRope)clearRope(hero);
+ if(hero.link?.touchHeld)hero.link.touchHeld=false;
  keys={};hero.runDir=hero.tapDir=0;hero.tapTime=-99;hero.pendingDash=0;hero.zQueue=[];
 }
 function stride(){const d=signDir();return d*speedFactor()*(d===hero.runDir?MOVE.run:MOVE.walk)}
@@ -1119,7 +1132,12 @@ function pullStep(){
 }
 function fieldDamage(p){
  const h=hero;
- if(h.ifr>0||h.dash||h.link||restoreT||gateT)return;
+ if(h.ifr>0||h.dash||restoreT||gateT)return;
+ // Transit stays protected. A stationary mobile hold cannot grant immunity.
+ if(h.link){
+  if(!h.link.touchHeld||!h.link.hang)return;
+  h.link=null;h.vy=80
+ }
  if(h.grab){
   if(!underground||!h.grab.latched)return;
   breakHold(h,'interrupted')
@@ -1496,7 +1514,7 @@ function key(x,width,key,label,id,col='#ffe98a'){
  if(thumbPad){
   if(id==='left'){drawStick();return}
   if(id==='right')return;
-  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&(hero.grab?.touchHeld||hero.touchRope),pressed=keys[id]||latched;
+  const [cx,cy]=thumbGrid[id],latched=id==='hook'&&(hero.grab?.touchHeld||hero.touchRope||hero.link?.touchHeld&&hero.link.hang&&hero.link.i!==0),pressed=keys[id]||latched;
   const color={hook:'#76f4e6',hit:'#ffe48b',jump:'#e6dbff',dash:'#99e3ff'}[id];
   c.save();c.translate(cx,cy);c.lineJoin='round';
   const fill=pressed?['#336276ee','#172f51ed']:
@@ -4178,12 +4196,15 @@ function takeThrust(h,l,m){
  const x=clamp(m?m.x-54*dir:h.x+265*dir,takeStarts[rail.cp][0]-120,wall-34);
  const y=m?Math.min(520,m.y+53):h.y;
  h.dir=dir;h.ground=false;h.vx=h.vy=h.land=h.coyote=h.cd=0;h.kickGrace=0;
- h.link=Object.assign(l,{kick:true,t:0,ox:h.x,oy:h.y,dx:x-h.x,dy:y-h.y,dir,mark:m,
+ h.link=Object.assign(l,{touchHeld:false,kick:true,t:0,ox:h.x,oy:h.y,dx:x-h.x,dy:y-h.y,dir,mark:m,
   angle:Math.atan2(y-h.y,Math.abs(x-h.x))});
  globalThis.starAudio?.cue('ride',.56)
 }
 function fieldStarWindow(h){
  return !rail.boss&&!h.grab&&!h.link&&h.kickGrace>0&&!h.hurt&&!restoreT&&!h.attack&&!h.dash
+}
+function dropTakeStar(h){
+ h.link=null;h.vx=70;h.vy=15;h.kickGrace=.42
 }
 function takeLink(i){
  const h=hero,flight=rail.boss?reelStars[i]:takeStars[i], [sx,sy,x=sx,y=sy+105]=flight;
@@ -4200,6 +4221,13 @@ function takeAction(k){
  }
  if(!l)h.kickGrace=0;
  if(l?.kick)return true;
+ if(l?.touchHeld&&l.hang){
+  if(k==='hit'&&l.i!==0){takeThrust(h,l,fieldKickTarget(h));return true}
+  if(k==='jump'||k==='dash'){
+   if(k==='dash'&&!h.stock)return true;
+   h.link=null;h.vy=0;h.coyote=k==='jump'?.09:0;return false
+  }
+ }
  if(!r.boss&&l&&k==='hit'){
   l.armed=true;if(l.i===0)l.queued=true;return true
  }
@@ -4255,13 +4283,14 @@ function takeRide(h){
   if(!rail.boss)rail.lastStar=l.i
  }
  if(!rail.boss){
-  if(l.i===0&&l.queued){takeLink(1);h.link.armed=l.armed;return}
-  if(l.i===0&&++l.t<135){h.y=l.y+4*sin(l.t/22);return}
-  if(l.i!==0){
-   if(l.armed){takeThrust(h,l,fieldKickTarget(h));return}
-   h.kickGrace=.42
+  if(l.i===0&&l.queued){takeLink(1);h.link.armed=l.armed;h.link.touchHeld=l.touchHeld;return}
+  if(l.i!==0&&l.armed){takeThrust(h,l,fieldKickTarget(h));return}
+  if(l.touchHeld){h.y=l.y-3*(1-cos(++l.t/25));return}
+  if(l.i===0){
+   if(++l.t<135){h.y=l.y+4*sin(l.t/22);return}
+   h.link=null;h.vx=70;h.vy=15;return
   }
-  h.link=null;h.vx=70;h.vy=15;return
+  dropTakeStar(h);return
  }
  h.dir=1;h.y=l.y+3*sin(++l.t/24);
  if(b.state==='weak'&&(l.armed||l.buffer>0))takeThrust(h,l,b)
@@ -4453,12 +4482,13 @@ function takeDrawStars(){
  if(r.escaped||r.finish||r.boss&&(!b.hp||introLocked()))return;
  (r.boss?reelStars:takeStars).forEach(([x,y],i)=>{
   if(x-cam.x< -55||x-cam.x>1335||!r.boss&&(!passed(2)||i<2&&hero.x>=3090))return;
+  const held=l?.touchHeld&&l.hang&&l.i===i;
   const cut=r.boss&&b.cut===i,lit=sel===i&&!cut&&(!r.boss||!['ready','rec','weak'].includes(b.state)||!l&&b.state==='weak');
   if(cut&&b.state!=='warn')return;
   if(lit){
    c.save();c.setLineDash([4,10]);line(hero.x,hero.y-78,x,y,'#a7ffecbc',2);c.restore()
   }
-  c.save();c.globalAlpha=lit?1:.6;gate(x,y,lit,false);c.restore();
+  c.save();c.globalAlpha=lit||held?1:.6;gate(x,y,lit||held,false);c.restore();
   if(cut){line(x-32,y-32,x+32,y+32,'#ff456d',5);line(x+32,y-32,x-32,y+32,'#ff456d',5)}
   else if(lit){circ(x,y,14,'#10152a');label('Z',x,y,17,paper,900,'center')}
  })
@@ -4501,8 +4531,8 @@ function takeHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',h.grab?'놓기':at>=0?'별 타기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',at>=0||targetMob()||h.grab?mint:'#aaa5cf');
  key(1090,173,'X',h.link?.kick?'직선 킥':h.link?.armed?'킥 예약':fieldStarWindow(h)||h.link?.rt&&(!r.boss||['warn','play','return','copy','weak'].includes(b.state))?'별 킥':r.boss&&h.link?'대기':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
- label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
- label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':h.grab?.touchHeld?'대시로 잡기 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
+ label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.touchHeld&&h.link.hang?'X 별 킥  ·  Z 놓기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
+ label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':h.grab?.touchHeld?'대시로 잡기 이탈':h.link?.touchHeld&&h.link.hang?'점프 · 대시로 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#060b23ca');heavy('PAUSE',640,310,68,paper,'center');badge(640,394,'계속하기   ↵',gold,226)}
  if(screenMap){
   rect(0,0,1280,720,'#060921e8');tag('1장    /    03     리허설이 끝나지 않아');
@@ -4632,8 +4662,8 @@ $('shop').onclick=openShop;$('map').onclick=()=>drill?leaveDrill():mapToggle();$
 function resume(){snd();if(mode==='map'){mapToggle();return}if(mode==='lost'){reset();say('Z 연결 → X 킥',2)}mode='play';sync()}
 function pause(){if(mode==='play'){mode='pause';clearMovement();sync()}else if(mode==='pause')resume()}
 $('pause').onclick=()=>mode==='play'?askHome():resume();$('restart').onclick=resume;
-// A thumb tap owns only the connection it actually made. Timed star rides
-// consume a normal press/release pair and still accept the next transfer.
+// Keep touch ownership local to the target. Never latch a keyboard key
+// or take ownership of the bosses' timed rides.
 function tapGrab(stamp){
  if(mode!=='play'&&mode!=='ready'||introLocked()||hero.garageTicks||keys.hook)return;
  if(!field){
@@ -4644,12 +4674,17 @@ function tapGrab(stamp){
   keys.hook=false;
   return
  }
+ const l=hero.link;
+ if(l?.touchHeld&&l.hang&&l.i!==0){dropTakeStar(hero);return}
  const g=hero.grab;
  if(g?.touchHeld){g.touchHeld=false;releaseEnemy();return}
  if(g)return;
  input('hook',true,stamp);
  if(hero.grab){hero.grab.touchHeld=true;keys.hook=false}
- else input('hook',false)
+ else{
+  if(hero.link?.rt&&!rail.boss&&!hero.link.kick)hero.link.touchHeld=true;
+  input('hook',false)
+ }
 }
 // One captured finger can slide through neutral and reverse. Up and down
 // NEVER synthesize a jump. A second touch is always free to use the action pad.

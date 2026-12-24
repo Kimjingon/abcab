@@ -72,12 +72,13 @@ function takeDrawStars(){
  if(r.escaped||r.finish||r.boss&&(!b.hp||introLocked()))return;
  (r.boss?reelStars:takeStars).forEach(([x,y],i)=>{
   if(x-cam.x< -55||x-cam.x>1335||!r.boss&&(!passed(2)||i<2&&hero.x>=3090))return;
+  const held=l?.touchHeld&&l.hang&&l.i===i;
   const cut=r.boss&&b.cut===i,lit=sel===i&&!cut&&(!r.boss||!['ready','rec','weak'].includes(b.state)||!l&&b.state==='weak');
   if(cut&&b.state!=='warn')return;
   if(lit){
    c.save();c.setLineDash([4,10]);line(hero.x,hero.y-78,x,y,'#a7ffecbc',2);c.restore()
   }
-  c.save();c.globalAlpha=lit?1:.6;gate(x,y,lit,false);c.restore();
+  c.save();c.globalAlpha=lit||held?1:.6;gate(x,y,lit||held,false);c.restore();
   if(cut){line(x-32,y-32,x+32,y+32,'#ff456d',5);line(x+32,y-32,x-32,y+32,'#ff456d',5)}
   else if(lit){circ(x,y,14,'#10152a');label('Z',x,y,17,paper,900,'center')}
  })
@@ -120,8 +121,8 @@ function takeHud(){
  key(20,98,'←','','left');key(138,98,'→','','right');dashMeter();
  key(708,176,'SPACE','점프','jump','#d8ddff');key(899,175,'Z',h.grab?'놓기':at>=0?'별 타기':'포착 '+(maxChain()-h.grabs)+'/'+maxChain(),'hook',at>=0||targetMob()||h.grab?mint:'#aaa5cf');
  key(1090,173,'X',h.link?.kick?'직선 킥':h.link?.armed?'킥 예약':fieldStarWindow(h)||h.link?.rt&&(!r.boss||['warn','play','return','copy','weak'].includes(b.state))?'별 킥':r.boss&&h.link?'대기':levels.volley?'연타 '+(h.grab?.requested||h.attack?.stage||0)+'/'+maxHits():h.ground?'잽':'공중 킥','hit');
- label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
- label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':h.grab?.touchHeld?'대시로 잡기 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
+ label(r.boss?(b.state==='weak'?'X   반격':introLocked()?'리테이크':'경로 재생'):h.grab?.touchHeld?'X 공격  ·  Z 다시 탭해 놓기':h.grab?'Shift   잡기 이탈':h.link?.rt&&h.link.i===0?'Z   별 갈아타기':h.link?.touchHeld&&h.link.hang?'X 별 킥  ·  Z 놓기':h.link?.rt||fieldStarWindow(h)?'X   직선 별 킥':at>=0?'Z   별 연결':'Z 잡기  ·  X 공격',hintCenter,657,18,mint,850,'center');
+ label(thumbPad&&canDrop(h)?'↓ + 점프   아래층으로':h.grab?.touchHeld?'대시로 잡기 이탈':h.link?.touchHeld&&h.link.hang?'점프 · 대시로 이탈':r.boss?'별은 횟수 제한 없음':at>=0&&targetMob()?'방향 + Z   가까운 쪽':'R   저장 지점으로',hintCenter,684,16,'#b8c6e6',750,'center');
  if(mode==='pause'){rect(0,0,1280,720,'#060b23ca');heavy('PAUSE',640,310,68,paper,'center');badge(640,394,'계속하기   ↵',gold,226)}
  if(screenMap){
   rect(0,0,1280,720,'#060921e8');tag('1장    /    03     리허설이 끝나지 않아');

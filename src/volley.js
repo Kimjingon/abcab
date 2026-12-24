@@ -8,11 +8,23 @@ const beats=[null,
 ];
 const beatWindow=.40;
 const maxHits=()=>[1,3,4,5][levels.volley];
+// An expired combo ends the attack sequence, not the Chapter 3 thumb hold.
+// A new X after recovery starts from beat one and still obeys the shop cap.
+function holdBetweenHits(g){
+ return g.touchHeld&&underground&&rail.take&&!rail.boss&&!g.release&&g.m.hp>0
+}
 function orderHit(g){
+ if(holdBetweenHits(g)&&g.stage&&g.requested===g.stage&&g.clock>=beats[g.stage].duration+beatWindow){
+  g.requested=g.stage=0;g.clock=0
+ }
  if(g.m.hp&&g.requested<maxHits())g.requested++
 }
 function volleyTick(h,g){
  if(g.stage===0||g.clock>=beats[g.stage].duration){
+  if(holdBetweenHits(g)&&g.stage&&g.requested===g.stage&&!h.zQueue.length){
+   g.clock=Math.min(g.clock+dt,beats[g.stage].duration+beatWindow);
+   return
+  }
   if(!g.m.hp||g.stage>=maxHits()||h.zQueue.length||g.stage&&g.requested===g.stage&&(g.release||g.clock>=beats[g.stage].duration+beatWindow)){
    if(g.stage){finishGrab();return}
   }

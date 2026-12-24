@@ -121,12 +121,15 @@ function takeThrust(h,l,m){
  const x=clamp(m?m.x-54*dir:h.x+265*dir,takeStarts[rail.cp][0]-120,wall-34);
  const y=m?Math.min(520,m.y+53):h.y;
  h.dir=dir;h.ground=false;h.vx=h.vy=h.land=h.coyote=h.cd=0;h.kickGrace=0;
- h.link=Object.assign(l,{kick:true,t:0,ox:h.x,oy:h.y,dx:x-h.x,dy:y-h.y,dir,mark:m,
+ h.link=Object.assign(l,{touchHeld:false,kick:true,t:0,ox:h.x,oy:h.y,dx:x-h.x,dy:y-h.y,dir,mark:m,
   angle:Math.atan2(y-h.y,Math.abs(x-h.x))});
  globalThis.starAudio?.cue('ride',.56)
 }
 function fieldStarWindow(h){
  return !rail.boss&&!h.grab&&!h.link&&h.kickGrace>0&&!h.hurt&&!restoreT&&!h.attack&&!h.dash
+}
+function dropTakeStar(h){
+ h.link=null;h.vx=70;h.vy=15;h.kickGrace=.42
 }
 function takeLink(i){
  const h=hero,flight=rail.boss?reelStars[i]:takeStars[i], [sx,sy,x=sx,y=sy+105]=flight;
@@ -143,6 +146,13 @@ function takeAction(k){
  }
  if(!l)h.kickGrace=0;
  if(l?.kick)return true;
+ if(l?.touchHeld&&l.hang){
+  if(k==='hit'&&l.i!==0){takeThrust(h,l,fieldKickTarget(h));return true}
+  if(k==='jump'||k==='dash'){
+   if(k==='dash'&&!h.stock)return true;
+   h.link=null;h.vy=0;h.coyote=k==='jump'?.09:0;return false
+  }
+ }
  if(!r.boss&&l&&k==='hit'){
   l.armed=true;if(l.i===0)l.queued=true;return true
  }
@@ -198,13 +208,14 @@ function takeRide(h){
   if(!rail.boss)rail.lastStar=l.i
  }
  if(!rail.boss){
-  if(l.i===0&&l.queued){takeLink(1);h.link.armed=l.armed;return}
-  if(l.i===0&&++l.t<135){h.y=l.y+4*sin(l.t/22);return}
-  if(l.i!==0){
-   if(l.armed){takeThrust(h,l,fieldKickTarget(h));return}
-   h.kickGrace=.42
+  if(l.i===0&&l.queued){takeLink(1);h.link.armed=l.armed;h.link.touchHeld=l.touchHeld;return}
+  if(l.i!==0&&l.armed){takeThrust(h,l,fieldKickTarget(h));return}
+  if(l.touchHeld){h.y=l.y-3*(1-cos(++l.t/25));return}
+  if(l.i===0){
+   if(++l.t<135){h.y=l.y+4*sin(l.t/22);return}
+   h.link=null;h.vx=70;h.vy=15;return
   }
-  h.link=null;h.vx=70;h.vy=15;return
+  dropTakeStar(h);return
  }
  h.dir=1;h.y=l.y+3*sin(++l.t/24);
  if(b.state==='weak'&&(l.armed||l.buffer>0))takeThrust(h,l,b)
